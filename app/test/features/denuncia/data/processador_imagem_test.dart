@@ -9,6 +9,7 @@ import 'package:queimada_zero/core/result.dart';
 import 'package:queimada_zero/features/denuncia/data/datasources/processador_imagem_datasource.dart';
 import 'package:queimada_zero/features/denuncia/data/repositories/foto_repository_impl.dart';
 import 'package:queimada_zero/features/denuncia/domain/entities/foto.dart';
+import 'package:queimada_zero/features/denuncia/domain/entities/identificador_relato.dart';
 import 'package:queimada_zero/features/denuncia/domain/usecases/preparar_foto.dart';
 
 /// Foto de celular de mentira: um degradê com o EXIF que uma câmera grava.
@@ -91,6 +92,16 @@ void main() {
     final foto = processarFoto(png);
 
     expect(img.JpegDecoder().isValidFile(foto.bytes), isTrue);
+  });
+
+  test('tratar a mesma foto duas vezes dá o mesmo identificador', () {
+    // O identificador contra envio duplicado (#28) depende disso.
+    final original = fotoDeCelular(largura: 1000, altura: 750);
+
+    expect(
+      IdentificadorRelato.daFoto(processarFoto(original)),
+      IdentificadorRelato.daFoto(processarFoto(original)),
+    );
   });
 
   test('arquivo que não é imagem vira ImagemException', () {

@@ -1,5 +1,7 @@
 # Foto do relato
 
+Este documento trata da foto do relato e de como o mesmo relato não é enviado duas vezes.
+
 A foto do relato "Estou vendo fumaça" passa por um tratamento antes de ser enviada ou guardada na fila. O código fica em `app/lib/features/denuncia/`.
 
 ## Por que
@@ -24,6 +26,26 @@ Os valores ficam em `processador_imagem_datasource.dart`: `ladoMaximoPx`, `taman
 
 Se o arquivo não for uma imagem ou estiver corrompido, o caso de uso devolve `ImagemFailure`, com a mensagem "Não foi possível usar esta foto. Tente tirar outra."
 
+## Relato sem duplicar
+
+O mesmo relato não pode ser gravado duas vezes, por exemplo quando a pessoa toca duas vezes em "Enviar" ou quando a fila offline (#29) reenvia depois de uma falha.
+
+### Identificador
+
+O `IdentificadorRelato` é o SHA-256 da foto já tratada. Tratar a mesma foto duas vezes dá o mesmo resultado, então a mesma foto tem sempre o mesmo identificador.
+
+A localização e o horário ficam de fora de propósito: o GPS muda alguns metros entre uma tentativa e outra, e o horário muda a cada toque. Com eles, o mesmo relato ganharia identificadores diferentes.
+
+Relatos com fotos diferentes do mesmo fogo são ocorrências distintas. Quem junta esses relatos é o agrupamento da #24.
+
+### Antes de gravar
+
+1. `RelatoJaEnviado` confere no registro do celular se o identificador já foi enviado. Se foi, o envio para ali.
+2. O relato é gravado no Firestore com o identificador como **id do documento**, só se ele ainda não existir. Assim, o servidor também recusa a segunda gravação, inclusive quando dois toques chegam juntos.
+3. Depois que o Firebase confirma, `RegistrarEnvio` guarda o identificador no celular.
+
+O registro guarda os 200 envios mais recentes. Se não der para ler o registro, o app deixa enviar: é melhor deixar o Firestore recusar o documento repetido do que perder um relato.
+
 ## Para as outras issues
 
 * **#12 (fluxo "Estou vendo fumaça"):** depois de tirar a foto, chame o `prepararFotoProvider` com os bytes da câmera e guarde a `Foto` devolvida:
@@ -33,4 +55,12 @@ Se o arquivo não for uma imagem ou estiver corrompido, o caso de uso devolve `I
   ```
 
   Mostre a prévia com a foto tratada (`Image.memory(foto.bytes)`), para a pessoa ver exatamente o que vai ser enviado.
-* **#26 (envio ao Firebase) e #29 (fila offline):** envie ou guarde só a `Foto` tratada, nunca os bytes originais da câmera.
+* **#26 (envio ao Firebase) e #29 (fila offline):** envie ou guarde só a `Foto` tratada, nunca os bytes originais da câmera. Guarde o `IdentificadorRelato` junto com o item da fila e siga os passos de "Antes de gravar":
+
+  ```dart
+  final id = IdentificadorRelato.daFoto(foto);
+  if ((await ref.read(relatoJaEnviadoProvider)(id)).getOrThrow()) return;
+  // grava no Firestore usando id.valor como id do documento
+  await ref.read(registrarEnvioProvider)(id);
+  ```
+* **#12:** desative o botão "Enviar" enquanto o envio está em andamento.

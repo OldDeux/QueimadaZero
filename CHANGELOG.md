@@ -4,6 +4,19 @@ Registro das alterações realizadas no projeto **QueimadaZero**.
 
 O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [0.17.0] - 2026-11-30
+
+Detecção de relatos duplicados (#28).
+
+### Adicionado
+
+* `IdentificadorRelato`, o SHA-256 da foto tratada, para servir de id do documento no Firestore (#26). A mesma foto gera sempre o mesmo identificador.
+* Casos de uso `RelatoJaEnviado` e `RegistrarEnvio`, com o registro dos envios guardado no celular (os 200 mais recentes). Com eles, tocar duas vezes em "Enviar" ou reenviar da fila (#29) não grava o mesmo relato de novo.
+* Pacote `crypto`.
+* 9 testes: identificador estável, fotos diferentes, reenvio reconhecido, falha de leitura e de gravação, limite do registro e tratamento da mesma foto com o mesmo resultado.
+
+---
+
 ## [0.16.0] - 2026-11-30
 
 Compressão da foto do relato e remoção dos metadados (#27).

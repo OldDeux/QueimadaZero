@@ -3,7 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/presentation/acoes_topo.dart';
 import '../../../../core/router/rotas.dart';
-import '../../../focos/presentation/widgets/focos_proximos.dart';
+import '../widgets/focos_mapa.dart';
 
 /// Tela inicial: focos perto da pessoa e o botão "Estou vendo fumaça".
 class MapaPage extends StatelessWidget {
@@ -20,7 +20,7 @@ class MapaPage extends StatelessWidget {
         child: Column(
           children: [
             // O mapa de focos (#11) entra aqui.
-            const Expanded(child: FocosProximos()),
+            const Expanded(child: FocosMapa()),
             Padding(
               padding: const EdgeInsets.all(16),
               child: FilledButton.icon(

@@ -2,7 +2,9 @@ import 'package:queimada_zero/core/result.dart';
 import 'package:queimada_zero/features/alertas/data/datasources/alertas_local_datasource.dart';
 import 'package:queimada_zero/features/alertas/domain/entities/alerta_proximidade.dart';
 import 'package:queimada_zero/features/alertas/domain/entities/preferencias_alerta.dart';
+import 'package:queimada_zero/features/focos/domain/entities/area_busca.dart';
 import 'package:queimada_zero/features/focos/domain/entities/foco.dart';
+import 'package:queimada_zero/features/focos/domain/entities/focos_ativos.dart';
 import 'package:queimada_zero/features/focos/domain/repositories/focos_repository.dart';
 
 /// Ponto de referência: o mesmo da [posicaoDeTeste] da localização.
@@ -65,5 +67,6 @@ class FocosFake implements FocosRepository {
   List<Foco> focos;
 
   @override
-  Future<Result<List<Foco>>> listarFocosAtivos() async => Success(focos);
+  Future<Result<FocosAtivos>> listarFocosAtivos(AreaBusca area) async =>
+      Success(FocosAtivos(focos: focos, atualizadoEm: DateTime(2026, 11, 30)));
 }

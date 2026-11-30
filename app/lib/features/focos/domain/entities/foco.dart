@@ -1,5 +1,8 @@
-/// Nível de risco de um foco, do mais leve ao mais grave.
+/// Nível de risco de fogo na região do foco, do mais leve ao mais grave.
+///
+/// [desconhecido] é usado quando a fonte não informa o risco.
 enum NivelRisco {
+  desconhecido('Indefinido'),
   baixo('Baixo'),
   moderado('Moderado'),
   alto('Alto'),

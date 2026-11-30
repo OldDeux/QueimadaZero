@@ -1,9 +1,12 @@
 import '../../../../core/result.dart';
-import '../entities/foco.dart';
+import '../entities/area_busca.dart';
+import '../entities/focos_ativos.dart';
 
 /// Contrato dos focos de queimada ativos.
-///
-/// A implementação com a API do INPE é da issue #16.
 abstract interface class FocosRepository {
-  Future<Result<List<Foco>>> listarFocosAtivos();
+  /// Focos detectados nas últimas horas dentro da [area].
+  ///
+  /// Quando a fonte falha, devolve a última busca salva da mesma área, com
+  /// [FocosAtivos.doCache] ligado. Sem nada salvo, devolve a falha.
+  Future<Result<FocosAtivos>> listarFocosAtivos(AreaBusca area);
 }

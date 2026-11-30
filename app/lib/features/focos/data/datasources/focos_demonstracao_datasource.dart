@@ -1,7 +1,7 @@
 import '../../domain/entities/foco.dart';
 
-/// Focos de exemplo, só para demonstrar o app enquanto a API do INPE (#16)
-/// não está pronta.
+/// Focos de exemplo, para demonstrar o alerta sem depender de um foco real
+/// perto de quem testa.
 ///
 /// Só é usada quando o app é gerado com
 /// `--dart-define=FOCOS_DEMONSTRACAO=true`. Os focos ficam em volta do

@@ -4,6 +4,26 @@ Registro das alterações realizadas no projeto **QueimadaZero**.
 
 O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [0.16.0] - 2026-11-30
+
+Compressão da foto do relato e remoção dos metadados (#27).
+
+### Adicionado
+
+* Caso de uso `PrepararFoto`, que trata a foto do relato antes de enviar ou enfileirar:
+  * aplica a rotação gravada pela câmera;
+  * reduz o lado maior para 1600 px;
+  * apaga todo o EXIF, inclusive a localização, a data e o modelo do celular;
+  * gera um JPEG de até 500 KB, baixando a qualidade de 80 até 50 se precisar.
+* O processamento roda fora da thread da interface, para a tela não travar.
+* Falha `ImagemFailure` para arquivos que não são imagem ou estão corrompidos.
+* `prepararFotoProvider`, para o fluxo "Estou vendo fumaça" (#12) usar depois de tirar a foto.
+* Pacote `image`.
+* 9 testes: remoção do EXIF, tamanho, rotação, foto pequena, outros formatos e foto inválida.
+* `docs/foto-relato.md`.
+
+---
+
 ## [0.15.0] - 2026-11-30
 
 Focos de queimada do INPE com tratamento de falhas (#16).

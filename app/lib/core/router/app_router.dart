@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../features/alertas/presentation/pages/alerta_proximidade_page.dart';
 import '../../features/alertas/presentation/pages/alertas_page.dart';
 import '../../features/configuracoes/presentation/pages/configuracoes_page.dart';
 import '../../features/denuncia/presentation/pages/meus_relatos_page.dart';
@@ -71,6 +72,11 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: Rotas.permissaoLocalizacao,
         builder: (context, state) => const PermissaoLocalizacaoPage(),
+      ),
+      GoRoute(
+        path: Rotas.alertaProximidade,
+        builder: (context, state) =>
+            AlertaProximidadePage(focoId: state.pathParameters['focoId']!),
       ),
     ],
   );

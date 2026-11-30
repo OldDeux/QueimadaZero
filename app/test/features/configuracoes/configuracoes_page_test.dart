@@ -34,7 +34,10 @@ Future<void> _abrirConfiguracoes(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
-Finder get _interruptor => find.byType(Switch);
+Finder get _interruptor => find.descendant(
+  of: find.widgetWithText(SwitchListTile, 'Usar minha localização'),
+  matching: find.byType(Switch),
+);
 
 Future<void> _tocar(WidgetTester tester, String texto) async {
   await tester.ensureVisible(find.text(texto));

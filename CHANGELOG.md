@@ -42,7 +42,26 @@ Geolocalização em tempo real com opção de desativar (#20).
 
 ## [Unreleased]
 
+
+
+### Adicionado
+
+Primeira etapa da interface de relato de fumaça (#12).
+
+* Implementação visual da tela "Estou vendo fumaça".
+* Organização do formulário com foto, localização e descrição opcional.
+* Indicação das funcionalidades ainda em desenvolvimento.
+* Ajustes de responsividade para dispositivos móveis.
+* Testes automatizados da interface.
+
+### Pendente
+
+* Integração real com câmera e GPS.
+* Envio e armazenamento das ocorrências.
+
 Primeira etapa da tela de notificações e alertas (#14).
+
+Compilação Web e APK de debug com Docker (#35).
 
 ### Adicionado
 
@@ -50,10 +69,18 @@ Primeira etapa da tela de notificações e alertas (#14).
 * Tela de meus relatos com estado vazio e explicação dos status `Enviado` e `Na fila`.
 * Testes de interface e adaptação em telas pequenas.
 
+* Plataforma Android gerada para o projeto Flutter (`app/android/`).
+* Serviço `flutter-android` no Docker Compose, com Java e Android SDK, separado da imagem usada no desenvolvimento Web.
+* Comandos no README para gerar Web, compilar APK de debug e instalar no celular.
+
+### Validado
+
+* `flutter build web` e `flutter build apk --debug` concluídos com sucesso pelo Docker.
+* APK instalado e aberto em um celular Android; navegação entre as telas verificada em 26/11/2026.
+
 ### Pendente
 
 * Integração com alertas e denúncias reais e armazenamento offline.
-
 
 ### Alterado
 

@@ -2,7 +2,7 @@ import '../../../../core/result.dart';
 import '../../../../core/usecase/usecase.dart';
 import '../../../focos/domain/entities/foco.dart';
 import '../../../localizacao/domain/entities/posicao.dart';
-import '../distancia.dart';
+import '../../../../core/geo/distancia.dart';
 import '../entities/alerta_proximidade.dart';
 import '../repositories/alertas_repository.dart';
 

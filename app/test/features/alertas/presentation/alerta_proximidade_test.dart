@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:queimada_zero/app.dart';
 import 'package:queimada_zero/features/alertas/domain/entities/preferencias_alerta.dart';
-import 'package:queimada_zero/features/alertas/presentation/formatacao.dart';
+import 'package:queimada_zero/core/presentation/formatacao.dart';
 import 'package:queimada_zero/features/alertas/presentation/providers/alertas_providers.dart';
 import 'package:queimada_zero/features/focos/presentation/providers/focos_providers.dart';
 import 'package:queimada_zero/features/localizacao/presentation/providers/localizacao_providers.dart';

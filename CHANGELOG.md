@@ -4,6 +4,26 @@ Registro das alterações realizadas no projeto **QueimadaZero**.
 
 O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [0.14.0] - 2026-11-30
+
+Integração da `develop` com a `main` (PR #49).
+
+### Adicionado
+
+* Permissões de internet e de localização (`INTERNET`, `ACCESS_FINE_LOCATION` e `ACCESS_COARSE_LOCATION`) no `AndroidManifest.xml`, necessárias para o GPS (#20) e para as APIs no APK.
+
+### Alterado
+
+* O nome do app no celular passa a ser "QueimadaZero".
+
+### Removido
+
+* `EnvironmentService`, `EnvironmentalData` e `app_provider.dart`, da estrutura antiga da `develop`. A qualidade do ar com a Open-Meteo segue na Clean Architecture, em `features/qualidade_ar/`, pela issue #10. O código do vento continua no histórico da `develop` para a issue #25.
+* Modelo `Occurrence` sem uso. O modelo do relato fica para as issues #12 e #26.
+* Pacotes que nenhum código usava (`cloud_firestore`, `firebase_core`, `firebase_auth`, `firebase_messaging`, `image_picker`, `path_provider`, `image`, `crypto` e `http`). Cada um entra no PR da issue que for usá-lo.
+
+---
+
 ## [0.13.0] - 2026-11-30
 
 Cálculo de distância e alerta de proximidade (#21).

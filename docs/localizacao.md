@@ -29,4 +29,4 @@ Nunca chame o `geolocator` direto de uma tela. Assim a escolha da pessoa é semp
 
 ## Android
 
-As permissões `ACCESS_FINE_LOCATION` e `ACCESS_COARSE_LOCATION` vão no `AndroidManifest.xml` quando a pasta `android/` for criada na `main` (issue #35).
+As permissões `ACCESS_FINE_LOCATION` e `ACCESS_COARSE_LOCATION` estão em `app/android/app/src/main/AndroidManifest.xml`.

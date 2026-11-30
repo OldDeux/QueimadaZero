@@ -4,18 +4,26 @@ Registro das alterações realizadas no projeto **QueimadaZero**.
 
 O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
-## [0.13.0] - 2026-11-26
+## [0.13.0] - 2026-11-30
 
-Integração de dados ambientais com Open-Meteo (#17).
+Cálculo de distância e alerta de proximidade (#21).
 
 ### Adicionado
 
-* `EnvironmentService` para consultar dados de qualidade do ar (US AQI e PM2.5) e vento (velocidade e direção) pela API Open-Meteo.
-* Conversão das respostas das APIs para o modelo `EnvironmentalData`.
-* Timeout de 10 segundos e tratamento de falhas de conexão, erros HTTP e respostas inválidas.
-* Atualização automática dos dados ambientais a cada 5 minutos.
-* Gerenciamento do encerramento do cliente HTTP e do temporizador pelo provider.
-* Testes unitários para combinação dos dados, erro HTTP 500, timeout e resposta inválida.
+* Cálculo da distância entre a pessoa e os focos ativos (fórmula de haversine), refeito a cada nova posição do GPS e a cada nova lista de focos.
+* Alerta dos focos a até 10 km, com a mensagem "Você está a 3,2 km de uma queimada". Cada foco gera um alerta só uma vez, mesmo depois de fechar e abrir o app.
+* Tela do alerta de proximidade, como no protótipo, aberta por cima de qualquer tela, com distância, risco, horário, "Ver no mapa", "Como me proteger", "Marcar como visto" e os alertas anteriores.
+* Som e vibração no alerta, com as chaves "Som" e "Vibração" na nova seção Alertas das configurações.
+* Histórico de alertas salvo no celular, disponível no `alertasProvider` para a tela de alertas (#14).
+* Entidade `Foco` e contrato `FocosRepository` em `features/focos/`, para a integração com o INPE (#16).
+* Modo de demonstração com 3 focos de exemplo, ligado só ao gerar o app com `--dart-define=FOCOS_DEMONSTRACAO=true`.
+* 13 testes: distância, raio, alerta sem repetição, chegada perto de um foco, som e vibração desligados, localização desligada, histórico e formatação.
+* `docs/alertas.md` com as regras do alerta.
+
+### Observações
+
+* Sem a integração do INPE (#16), o app não mostra focos e não gera alertas, a não ser no modo de demonstração.
+* O alerta com o app fechado é da issue #22.
 
 ---
 

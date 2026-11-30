@@ -21,6 +21,9 @@ flowchart TD
     Config -- "ligar a localização" --> Permissao["Explicação da localização<br/>antes do pedido do celular"]
 
     Notificacao(["Notificação de alerta"]) -.-> Alertas
+    Foco(["Foco a até 10 km"]) -.-> Alerta["Alerta de proximidade<br/>distância, risco e horário"]
+    Alerta -- "Ver no mapa" --> Mapa
+    Alerta -- "Como me proteger" --> Dicas
 ```
 
 ## Rotas
@@ -35,6 +38,7 @@ flowchart TD
 | `/alertas` | Alertas recebidos | Por cima do menu | #14 |
 | `/configuracoes` | Configurações | Por cima do menu | #20 |
 | `/permissao-localizacao` | Explicação da localização, antes do pedido do celular | Por cima do menu | #20 |
+| `/alerta/:focoId` | Alerta de proximidade, aberto sozinho quando surge um foco perto | Por cima do menu | #21 |
 
 * **Abas:** ficam no menu fixo embaixo, ao alcance do polegar. Cada aba guarda a própria pilha de telas, e tocar na aba atual volta para o início dela.
 * **Telas por cima do menu:** abrem com `context.push(...)` e têm botão de voltar. O relato esconde o menu para a pessoa focar no envio.

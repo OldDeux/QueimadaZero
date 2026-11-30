@@ -6,13 +6,14 @@ import '../../../../core/error/failures.dart';
 import '../../../../core/result.dart';
 import '../../../../core/router/rotas.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../alertas/presentation/providers/alertas_providers.dart';
 import '../../../localizacao/domain/entities/posicao.dart';
 import '../../../localizacao/presentation/providers/localizacao_providers.dart';
 
-/// Configurações de localização e privacidade.
+/// Configurações de localização, alertas e privacidade.
 ///
-/// As seções de alertas (som e vibração) e do mapa offline entram com as
-/// issues #22 e #19.
+/// O aviso com o app fechado entra com a issue #22, e o mapa offline com a
+/// #19.
 class ConfiguracoesPage extends StatelessWidget {
   const ConfiguracoesPage({super.key});
 
@@ -25,6 +26,9 @@ class ConfiguracoesPage extends StatelessWidget {
         children: const [
           _Secao('Localização'),
           _CartaoLocalizacao(),
+          SizedBox(height: 24),
+          _Secao('Alertas'),
+          _CartaoAlertas(),
           SizedBox(height: 24),
           _Secao('Privacidade'),
           Text(
@@ -116,6 +120,75 @@ class _CartaoLocalizacao extends ConsumerWidget {
             )
           else if (ativado)
             const _PosicaoAtual(),
+        ],
+      ),
+    );
+  }
+}
+
+/// Som e vibração do alerta de proximidade.
+class _CartaoAlertas extends ConsumerWidget {
+  const _CartaoAlertas();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final preferencias = ref.watch(preferenciasAlertaProvider);
+    final notifier = ref.read(preferenciasAlertaProvider.notifier);
+    final atuais = preferencias.value;
+
+    Future<void> alterar(
+      BuildContext context,
+      Future<Result<void>> acao,
+    ) async {
+      if (await acao case Failed(:final failure) when context.mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(failure.message)));
+      }
+    }
+
+    return Card(
+      margin: EdgeInsets.zero,
+      child: Column(
+        children: [
+          SwitchListTile(
+            value: atuais?.som ?? false,
+            onChanged: atuais == null
+                ? null
+                : (som) => alterar(
+                    context,
+                    notifier.alterar(atuais.copyWith(som: som)),
+                  ),
+            contentPadding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
+            horizontalTitleGap: 12,
+            secondary: const _Icone(Icons.volume_up_outlined),
+            title: const Text(
+              'Som',
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+            ),
+          ),
+          const Divider(height: 1, indent: 16, endIndent: 16),
+          SwitchListTile(
+            value: atuais?.vibracao ?? false,
+            onChanged: atuais == null
+                ? null
+                : (vibracao) => alterar(
+                    context,
+                    notifier.alterar(atuais.copyWith(vibracao: vibracao)),
+                  ),
+            contentPadding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
+            horizontalTitleGap: 12,
+            secondary: const _Icone(Icons.vibration),
+            title: const Text(
+              'Vibração',
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+            ),
+          ),
+          if (preferencias.hasError)
+            _Situacao(
+              icone: Icons.error_outline,
+              cor: AppColors.vermelho,
+              texto: _mensagem(preferencias.error),
+            ),
         ],
       ),
     );

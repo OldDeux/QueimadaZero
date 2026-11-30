@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/presentation/acoes_topo.dart';
-import '../../../../core/presentation/em_construcao.dart';
 import '../../../../core/router/rotas.dart';
+import '../../../focos/presentation/widgets/focos_proximos.dart';
 
-/// Tela inicial: mapa de focos e o botão "Estou vendo fumaça".
+/// Tela inicial: focos perto da pessoa e o botão "Estou vendo fumaça".
 class MapaPage extends StatelessWidget {
   const MapaPage({super.key});
 
@@ -19,12 +19,8 @@ class MapaPage extends StatelessWidget {
       body: SafeArea(
         child: Column(
           children: [
-            const Expanded(
-              child: EmConstrucao(
-                descricao: 'Mapa de focos e risco na sua região',
-                issue: 11,
-              ),
-            ),
+            // O mapa de focos (#11) entra aqui.
+            const Expanded(child: FocosProximos()),
             Padding(
               padding: const EdgeInsets.all(16),
               child: FilledButton.icon(

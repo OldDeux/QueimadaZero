@@ -15,19 +15,18 @@ A distância é a linha reta entre os dois pontos, calculada com a fórmula de h
 
 ## Como funciona
 
-1. O `MonitorProximidade` acompanha o `posicaoProvider` (localização) e o `focosAtivosProvider` (focos).
+1. O `MonitorProximidade` acompanha o `posicaoProvider` (localização) e o `focosAtivosProvider` (focos do INPE, ver [`focos.md`](focos.md)).
 2. A cada mudança, o caso de uso `VerificarProximidade` calcula as distâncias, descarta os focos que já geraram alerta e salva os novos.
 3. O `OuvinteAlertas`, que fica em volta de todo o app, toca o som, vibra e abre a tela do alerta.
 
 ## Para as outras issues
 
-* **#16 (focos do INPE):** implemente o `FocosRepository` e troque o `focosRepositoryProvider`. Cada foco precisa de um `id` estável, que é o que evita o alerta repetido.
 * **#14 (tela de alertas):** o histórico está no `alertasProvider`, do mais novo para o mais antigo.
 * **#22 (notificação com o app fechado):** use o mesmo `VerificarProximidade`, para o alerta não se repetir entre a notificação e o app aberto.
 
 ## Demonstração
 
-Enquanto a #16 não está pronta, o app não mostra nenhum foco. Para ver o alerta funcionando, gere o app com os focos de exemplo:
+Os focos vêm do INPE, então o alerta só aparece se houver um foco real perto. Para ver o alerta funcionando em qualquer lugar, gere o app com os focos de exemplo:
 
 ```bash
 docker compose run --rm flutter build web --dart-define=FOCOS_DEMONSTRACAO=true

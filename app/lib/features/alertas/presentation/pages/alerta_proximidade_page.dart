@@ -6,7 +6,7 @@ import '../../../../core/presentation/async_value_view.dart';
 import '../../../../core/router/rotas.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../domain/entities/alerta_proximidade.dart';
-import '../formatacao.dart';
+import '../../../../core/presentation/formatacao.dart';
 import '../providers/alertas_providers.dart';
 
 /// Detalhe de um alerta de proximidade, como na página 8 do protótipo.

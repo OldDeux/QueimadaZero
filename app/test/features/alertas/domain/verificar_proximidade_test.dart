@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:queimada_zero/core/result.dart';
 import 'package:queimada_zero/features/alertas/data/repositories/alertas_repository_impl.dart';
-import 'package:queimada_zero/features/alertas/domain/distancia.dart';
+import 'package:queimada_zero/core/geo/distancia.dart';
 import 'package:queimada_zero/features/alertas/domain/entities/alerta_proximidade.dart';
 import 'package:queimada_zero/features/alertas/domain/usecases/verificar_proximidade.dart';
 import 'package:queimada_zero/features/localizacao/domain/entities/posicao.dart';

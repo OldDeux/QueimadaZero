@@ -4,6 +4,29 @@ Registro das alterações realizadas no projeto **QueimadaZero**.
 
 O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [0.15.0] - 2026-11-30
+
+Focos de queimada do INPE com tratamento de falhas (#16).
+
+### Adicionado
+
+* Busca dos focos no GeoServer do INPE, com todos os satélites, só na região da pessoa (30 km em volta) e com timeout de 15 segundos.
+* Foco ativo é o detectado nas últimas 24 horas. As detecções do mesmo fogo, a até 2 km umas das outras, viram um foco só, para o alerta (#21) não repetir a cada passagem do satélite.
+* Risco do foco convertido nas faixas do INPE, com o nível "Indefinido" quando o INPE não calculou o risco.
+* Atualização automática a cada 10 minutos.
+* Falta de rede, erro 500 e resposta inválida viram falhas, sem quebrar o app. Nesses casos, o app mostra a última busca salva da mesma região, com o aviso "Não foi possível atualizar".
+* Lista "Focos perto de você" na tela inicial, com fonte, hora da atualização, distância, risco e os estados sem focos, sem localização e sem conexão, até o mapa (#11) ficar pronto.
+* Pacote `http`.
+* 27 testes: leitura do GeoJSON, faixas de risco, URL da consulta, erro 500, resposta inválida, falta de rede, raio, janela de 24 horas, cache, agrupamento das detecções e a lista na tela.
+* `docs/focos.md`.
+
+### Alterado
+
+* O alerta de proximidade (#21) passa a usar os focos reais. Os focos de exemplo continuam disponíveis com `--dart-define=FOCOS_DEMONSTRACAO=true`.
+* A fórmula de distância e a formatação de distância e horário saíram de `features/alertas/` para `core/`, porque a feature `focos` também usa.
+
+---
+
 ## [0.14.0] - 2026-11-30
 
 Integração da `develop` com a `main` (PR #49).

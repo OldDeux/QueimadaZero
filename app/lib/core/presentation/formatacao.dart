@@ -1,4 +1,4 @@
-/// Textos de distância e horário dos alertas, no padrão brasileiro.
+/// Textos de distância e horário, no padrão brasileiro.
 abstract final class Formatacao {
   /// "800 m" abaixo de 1 km e "3,2 km" a partir disso.
   static String distancia(double km) {

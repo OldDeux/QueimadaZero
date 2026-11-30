@@ -4,6 +4,29 @@ Registro das alterações realizadas no projeto **QueimadaZero**.
 
 O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [0.13.0] - 2026-11-30
+
+Cálculo de distância e alerta de proximidade (#21).
+
+### Adicionado
+
+* Cálculo da distância entre a pessoa e os focos ativos (fórmula de haversine), refeito a cada nova posição do GPS e a cada nova lista de focos.
+* Alerta dos focos a até 10 km, com a mensagem "Você está a 3,2 km de uma queimada". Cada foco gera um alerta só uma vez, mesmo depois de fechar e abrir o app.
+* Tela do alerta de proximidade, como no protótipo, aberta por cima de qualquer tela, com distância, risco, horário, "Ver no mapa", "Como me proteger", "Marcar como visto" e os alertas anteriores.
+* Som e vibração no alerta, com as chaves "Som" e "Vibração" na nova seção Alertas das configurações.
+* Histórico de alertas salvo no celular, disponível no `alertasProvider` para a tela de alertas (#14).
+* Entidade `Foco` e contrato `FocosRepository` em `features/focos/`, para a integração com o INPE (#16).
+* Modo de demonstração com 3 focos de exemplo, ligado só ao gerar o app com `--dart-define=FOCOS_DEMONSTRACAO=true`.
+* 13 testes: distância, raio, alerta sem repetição, chegada perto de um foco, som e vibração desligados, localização desligada, histórico e formatação.
+* `docs/alertas.md` com as regras do alerta.
+
+### Observações
+
+* Sem a integração do INPE (#16), o app não mostra focos e não gera alertas, a não ser no modo de demonstração.
+* O alerta com o app fechado é da issue #22.
+
+---
+
 ## [0.12.0] - 2026-11-26
 
 Geolocalização em tempo real com opção de desativar (#20).

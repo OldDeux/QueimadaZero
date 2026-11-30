@@ -30,7 +30,7 @@ flowchart TD
 
 | Rota | Tela | Tipo | Issue que implementa |
 |---|---|---|---|
-| `/mapa` | Mapa de focos e botão "Estou vendo fumaça" | Aba (inicial) | #11 |
+| `/mapa` | Focos perto de você (#16), depois o mapa, e o botão "Estou vendo fumaça" | Aba (inicial) | #11 |
 | `/relatos` | Meus relatos | Aba | #14 |
 | `/qualidade-ar` | Qualidade do ar | Aba | #17 |
 | `/dicas` | Orientações (dicas respiratórias) | Aba | #13 |

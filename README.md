@@ -103,6 +103,7 @@ Os principais arquivos de documentação são:
 * `docs/navegacao.md` — fluxo de navegação, rotas e tema do app;
 * `docs/localizacao.md` — como o app usa o GPS e respeita a escolha de desligar a localização;
 * `docs/alertas.md` — alerta de proximidade: raio, regra contra repetição, som e vibração;
+* `docs/focos.md` — focos do INPE: de onde vêm, regras, falhas e cache;
 * `CHANGELOG.md` — registro das alterações feitas no projeto.
 
 O código do aplicativo fica em `app/`, e o ambiente para rodá-lo está em `Dockerfile` e `docker-compose.yml` (veja [Ambiente de desenvolvimento](#ambiente-de-desenvolvimento)).

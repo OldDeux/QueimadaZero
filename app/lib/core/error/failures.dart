@@ -42,6 +42,13 @@ final class ImagemFailure extends Failure {
   ]);
 }
 
+/// A câmera ou a galeria não abriu, por exemplo sem permissão.
+final class CameraFailure extends Failure {
+  const CameraFailure([
+    super.message = 'Não foi possível adicionar a foto. Tente novamente.',
+  ]);
+}
+
 /// Sem permissão de localização ou com o GPS do celular desligado.
 final class LocalizacaoFailure extends Failure {
   const LocalizacaoFailure([

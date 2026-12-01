@@ -21,6 +21,7 @@ class FocosDemonstracaoDataSource {
         risco: NivelRisco.critico,
         detectadoEm: agora.subtract(const Duration(minutes: 12)),
         local: 'Perto do Parque da Cidade',
+        ocupacao: OcupacaoSolo.urbana,
       ),
       Foco(
         id: 'demo-2',
@@ -29,6 +30,7 @@ class FocosDemonstracaoDataSource {
         risco: NivelRisco.moderado,
         detectadoEm: agora.subtract(const Duration(hours: 2)),
         local: 'Vila Nova',
+        ocupacao: OcupacaoSolo.rural,
       ),
       Foco(
         id: 'demo-3',
@@ -36,6 +38,7 @@ class FocosDemonstracaoDataSource {
         longitude: -38.51083,
         risco: NivelRisco.alto,
         detectadoEm: agora.subtract(const Duration(hours: 5)),
+        ocupacao: OcupacaoSolo.vegetacaoNativa,
       ),
     ];
   }

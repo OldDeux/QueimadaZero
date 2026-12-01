@@ -4,6 +4,9 @@ import 'package:queimada_zero/features/alertas/data/repositories/alertas_reposit
 import 'package:queimada_zero/core/geo/distancia.dart';
 import 'package:queimada_zero/features/alertas/domain/entities/alerta_proximidade.dart';
 import 'package:queimada_zero/features/alertas/domain/usecases/verificar_proximidade.dart';
+import 'package:queimada_zero/features/focos/domain/entities/foco.dart';
+import 'package:queimada_zero/features/focos/domain/entities/prioridade_foco.dart';
+import 'package:queimada_zero/features/focos/domain/usecases/classificar_prioridade.dart';
 import 'package:queimada_zero/features/localizacao/domain/entities/posicao.dart';
 
 import '../fakes.dart';
@@ -73,6 +76,46 @@ void main() {
         expect(historico.alertas, hasLength(2));
       },
     );
+
+    test('o foco mais importante vem antes do mais perto', () async {
+      // O foco a 7,5 km fica em área urbana e tem 2 relatos. O de 3,2 km
+      // fica na mata, com risco baixo e sem relatos.
+      final mata = Foco(
+        id: 'mata',
+        latitude: focoPerto.latitude,
+        longitude: focoPerto.longitude,
+        risco: NivelRisco.baixo,
+        detectadoEm: focoPerto.detectadoEm,
+        ocupacao: OcupacaoSolo.vegetacaoNativa,
+      );
+      final cidade = Foco(
+        id: 'cidade',
+        latitude: focoMedio.latitude,
+        longitude: focoMedio.longitude,
+        risco: NivelRisco.alto,
+        detectadoEm: focoMedio.detectadoEm,
+        ocupacao: OcupacaoSolo.urbana,
+      );
+
+      final novos = _valor(
+        await verificar(
+          VerificarProximidadeParams(
+            posicao: _posicao(),
+            focos: [mata, cidade],
+            contexto: (foco, distanciaKm) => ContextoPrioridade(
+              distanciaKm: distanciaKm,
+              denuncias: foco.id == 'cidade' ? 2 : 0,
+            ),
+          ),
+        ),
+      );
+
+      expect(novos.map((a) => a.focoId), ['cidade', 'mata']);
+      expect(novos.map((a) => a.prioridade), [
+        NivelPrioridade.alta,
+        NivelPrioridade.media,
+      ]);
+    });
 
     test('não alerta de novo o mesmo foco', () async {
       final params = VerificarProximidadeParams(

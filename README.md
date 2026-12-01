@@ -104,6 +104,7 @@ Os principais arquivos de documentação são:
 * `docs/localizacao.md` — como o app usa o GPS e respeita a escolha de desligar a localização;
 * `docs/alertas.md` — alerta de proximidade: raio, regra contra repetição, som e vibração;
 * `docs/focos.md` — focos do INPE: de onde vêm, regras, falhas e cache;
+* `docs/prioridade-focos.md` — prioridade dos focos: fórmula, pesos e fatores;
 * `docs/foto-relato.md` — foto do relato (compressão e remoção do EXIF) e envio sem duplicar;
 * `CHANGELOG.md` — registro das alterações feitas no projeto.
 

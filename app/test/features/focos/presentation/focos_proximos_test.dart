@@ -6,6 +6,7 @@ import 'package:queimada_zero/core/error/failures.dart';
 import 'package:queimada_zero/core/result.dart';
 import 'package:queimada_zero/features/alertas/presentation/providers/alertas_providers.dart';
 import 'package:queimada_zero/features/focos/domain/entities/area_busca.dart';
+import 'package:queimada_zero/features/focos/domain/entities/foco.dart';
 import 'package:queimada_zero/features/focos/domain/entities/focos_ativos.dart';
 import 'package:queimada_zero/features/focos/domain/repositories/focos_repository.dart';
 import 'package:queimada_zero/features/focos/presentation/providers/focos_providers.dart';
@@ -88,6 +89,36 @@ void main() {
         'Nenhum foco de queimada num raio de 30 km nas últimas 24 horas.',
       ),
       findsOne,
+    );
+  });
+
+  testWidgets('põe o foco mais importante primeiro, com o selo', (
+    tester,
+  ) async {
+    // A 12 km, fora do raio do alerta, mas numa área urbana.
+    final cidade = Foco(
+      id: 'cidade',
+      latitude: -13.07911,
+      longitude: longitudeBase,
+      risco: NivelRisco.moderado,
+      detectadoEm: DateTime.now(),
+      local: 'Lauro de Freitas, BA',
+      ocupacao: OcupacaoSolo.urbana,
+    );
+    await _abrirApp(
+      tester,
+      _Repositorio(
+        Success(
+          FocosAtivos(focos: [focoLonge, cidade], atualizadoEm: DateTime.now()),
+        ),
+      ),
+    );
+
+    expect(find.text('Alta'), findsOne);
+    expect(find.text('Baixa'), findsOne);
+    expect(
+      tester.getTopLeft(find.text('Lauro de Freitas, BA')).dy,
+      lessThan(tester.getTopLeft(find.text('Município não informado')).dy),
     );
   });
 

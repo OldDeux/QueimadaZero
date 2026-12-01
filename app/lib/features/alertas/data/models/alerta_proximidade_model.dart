@@ -1,4 +1,5 @@
 import '../../../focos/domain/entities/foco.dart';
+import '../../../focos/domain/entities/prioridade_foco.dart';
 import '../../domain/entities/alerta_proximidade.dart';
 
 /// Conversão do [AlertaProximidade] para JSON, para salvar no celular.
@@ -9,6 +10,7 @@ abstract final class AlertaProximidadeModel {
     'risco': alerta.risco.name,
     'recebidoEm': alerta.recebidoEm.toIso8601String(),
     'local': alerta.local,
+    'prioridade': alerta.prioridade?.name,
     'visto': alerta.visto,
   };
 
@@ -19,6 +21,7 @@ abstract final class AlertaProximidadeModel {
         risco: NivelRisco.values.byName(json['risco']! as String),
         recebidoEm: DateTime.parse(json['recebidoEm']! as String),
         local: json['local'] as String?,
+        prioridade: NivelPrioridade.values.asNameMap()[json['prioridade']],
         visto: json['visto'] as bool? ?? false,
       );
 }

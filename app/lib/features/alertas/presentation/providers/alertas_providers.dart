@@ -67,7 +67,8 @@ class PreferenciasAlertaNotifier extends AsyncNotifier<PreferenciasAlerta> {
 
 /// Acompanha a posição e os focos e avisa quando surge um foco perto.
 ///
-/// O estado é o alerta novo mais perto, ou `null` enquanto não houver.
+/// O estado é o alerta novo mais importante (#23), ou `null` enquanto não
+/// houver.
 /// Com a localização desligada (#20), a posição fica `null` e nada é
 /// verificado.
 final monitorProximidadeProvider =
@@ -96,12 +97,16 @@ class MonitorProximidade extends Notifier<AlertaProximidade?> {
     if (posicao == null || focos == null || focos.isEmpty) return;
 
     final resultado = await ref.read(verificarProximidadeProvider)(
-      VerificarProximidadeParams(posicao: posicao, focos: focos),
+      VerificarProximidadeParams(
+        posicao: posicao,
+        focos: focos,
+        contexto: ref.read(contextoPrioridadeProvider),
+      ),
     );
     if (!ref.mounted) return;
-    if (resultado case Success(value: [final maisPerto, ...])) {
+    if (resultado case Success(value: [final maisImportante, ...])) {
       ref.invalidate(alertasProvider);
-      state = maisPerto;
+      state = maisImportante;
     }
   }
 }

@@ -1,4 +1,5 @@
 import '../../../focos/domain/entities/foco.dart';
+import '../../../focos/domain/entities/prioridade_foco.dart';
 
 /// Alerta de um foco de queimada perto da pessoa.
 final class AlertaProximidade {
@@ -8,6 +9,7 @@ final class AlertaProximidade {
     required this.risco,
     required this.recebidoEm,
     this.local,
+    this.prioridade,
     this.visto = false,
   });
 
@@ -19,6 +21,10 @@ final class AlertaProximidade {
   final NivelRisco risco;
   final DateTime recebidoEm;
   final String? local;
+
+  /// Prioridade do foco no momento do alerta (#23). Fica `null` nos
+  /// alertas salvos antes da classificação existir.
+  final NivelPrioridade? prioridade;
   final bool visto;
 
   AlertaProximidade copyWith({bool? visto}) => AlertaProximidade(
@@ -27,6 +33,7 @@ final class AlertaProximidade {
     risco: risco,
     recebidoEm: recebidoEm,
     local: local,
+    prioridade: prioridade,
     visto: visto ?? this.visto,
   );
 }

@@ -4,6 +4,7 @@ import 'package:queimada_zero/features/alertas/data/models/alerta_proximidade_mo
 import 'package:queimada_zero/features/alertas/data/repositories/alertas_repository_impl.dart';
 import 'package:queimada_zero/features/alertas/domain/entities/alerta_proximidade.dart';
 import 'package:queimada_zero/features/focos/domain/entities/foco.dart';
+import 'package:queimada_zero/features/focos/domain/entities/prioridade_foco.dart';
 
 import '../fakes.dart';
 
@@ -37,6 +38,7 @@ void main() {
       risco: NivelRisco.critico,
       recebidoEm: DateTime.utc(2026, 11, 30, 17, 26),
       local: 'Vila Nova',
+      prioridade: NivelPrioridade.alta,
       visto: true,
     );
 
@@ -49,6 +51,15 @@ void main() {
     expect(copia.risco, NivelRisco.critico);
     expect(copia.recebidoEm, original.recebidoEm);
     expect(copia.local, 'Vila Nova');
+    expect(copia.prioridade, NivelPrioridade.alta);
     expect(copia.visto, isTrue);
+  });
+
+  test('alertas salvos antes da prioridade ficam sem prioridade', () {
+    final json = AlertaProximidadeModel.paraJson(
+      _alerta('antigo', DateTime.utc(2026, 11, 29)),
+    )..remove('prioridade');
+
+    expect(AlertaProximidadeModel.deJson(json).prioridade, isNull);
   });
 }

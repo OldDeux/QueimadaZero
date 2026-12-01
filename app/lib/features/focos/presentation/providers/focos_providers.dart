@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 
+import '../../../../core/geo/distancia.dart';
+
 import '../../../localizacao/presentation/providers/localizacao_providers.dart';
 import '../../data/datasources/focos_demonstracao_datasource.dart';
 import '../../data/datasources/focos_local_datasource.dart';
@@ -12,6 +14,7 @@ import '../../data/repositories/focos_repository_impl.dart';
 import '../../domain/entities/area_busca.dart';
 import '../../domain/entities/foco.dart';
 import '../../domain/entities/focos_ativos.dart';
+import '../../domain/entities/prioridade_foco.dart';
 import '../../domain/repositories/focos_repository.dart';
 import '../../domain/usecases/classificar_prioridade.dart';
 import '../../domain/usecases/listar_focos_ativos.dart';
@@ -106,4 +109,48 @@ final contextoPrioridadeProvider =
         indiceQualidadeAr: indice,
         denuncias: denuncias == null ? null : denuncias[foco.id] ?? 0,
       );
+    });
+
+/// Foco com a distância até a pessoa e a prioridade (#23).
+typedef FocoPriorizado = ({
+  Foco foco,
+  double distanciaKm,
+  PrioridadeFoco prioridade,
+});
+
+/// Calcula a distância e a prioridade de cada foco e ordena do mais
+/// importante para o menos importante; no empate, do mais perto para o mais
+/// longe. A lista e o mapa (#11) usam a mesma ordem e as mesmas cores.
+final priorizarFocosProvider =
+    Provider<List<FocoPriorizado> Function(FocosAtivos ativos)>((ref) {
+      final posicao = ref.watch(posicaoProvider).value;
+      final area = ref.watch(areaBuscaProvider);
+      final contexto = ref.watch(contextoPrioridadeProvider);
+      return (ativos) {
+        final itens = <FocoPriorizado>[];
+        for (final foco in ativos.focos) {
+          final distancia = distanciaEmKm(
+            posicao?.latitude ?? area?.latitude ?? foco.latitude,
+            posicao?.longitude ?? area?.longitude ?? foco.longitude,
+            foco.latitude,
+            foco.longitude,
+          );
+          itens.add((
+            foco: foco,
+            distanciaKm: distancia,
+            prioridade: ClassificarPrioridade.classificar(
+              foco,
+              contexto(foco, distancia),
+            ),
+          ));
+        }
+        return itens..sort((a, b) {
+          final porPrioridade = b.prioridade.pontuacao.compareTo(
+            a.prioridade.pontuacao,
+          );
+          return porPrioridade != 0
+              ? porPrioridade
+              : a.distanciaKm.compareTo(b.distanciaKm);
+        });
+      };
     });

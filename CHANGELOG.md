@@ -4,6 +4,24 @@ Registro das alterações realizadas no projeto **QueimadaZero**.
 
 O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [0.21.0] - 2026-12-01
+
+Agrupamento de relatos de fumaça (#24).
+
+### Adicionado
+
+* Caso de uso `AgruparRelatos`: junta os relatos a até 3 km e 6 horas um do outro e liga cada grupo ao foco do INPE a até 5 km. A regra está em `docs/agrupamento-relatos.md`.
+* A quantidade de relatos do foco entra na prioridade (#23) e aparece na lista e no detalhe do foco no mapa.
+* Fumaça relatada sem foco do INPE: nuvem no mapa e seção própria na lista.
+* Contrato `RelatosRepository` e relatos de exemplo no modo de demonstração. A fonte real chega com o Firestore (#26).
+* 10 testes: grupos por distância e tempo, ligação ao foco, soma por foco, janela de 24 horas, falha da fonte e a lista com os relatos.
+
+### Alterado
+
+* O `denunciasPorFocoProvider` lê a contagem do agrupamento em vez de devolver sempre `null`.
+
+---
+
 ## [0.20.0] - 2026-12-01
 
 Mapa de focos (#11).

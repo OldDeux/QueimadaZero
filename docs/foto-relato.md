@@ -36,7 +36,7 @@ O `IdentificadorRelato` é o SHA-256 da foto já tratada. Tratar a mesma foto du
 
 A localização e o horário ficam de fora de propósito: o GPS muda alguns metros entre uma tentativa e outra, e o horário muda a cada toque. Com eles, o mesmo relato ganharia identificadores diferentes.
 
-Relatos com fotos diferentes do mesmo fogo são ocorrências distintas. Quem junta esses relatos é o agrupamento da #24.
+Relatos com fotos diferentes do mesmo fogo são ocorrências distintas. Quem junta esses relatos é o agrupamento da #24 ([`agrupamento-relatos.md`](agrupamento-relatos.md)).
 
 ### Antes de gravar
 

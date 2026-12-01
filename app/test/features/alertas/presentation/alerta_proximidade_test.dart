@@ -6,9 +6,11 @@ import 'package:queimada_zero/features/alertas/domain/entities/preferencias_aler
 import 'package:queimada_zero/core/presentation/formatacao.dart';
 import 'package:queimada_zero/features/alertas/presentation/providers/alertas_providers.dart';
 import 'package:queimada_zero/features/focos/presentation/providers/focos_providers.dart';
+import 'package:queimada_zero/features/focos/presentation/widgets/focos_mapa.dart';
 import 'package:queimada_zero/features/localizacao/presentation/providers/localizacao_providers.dart';
 import 'package:queimada_zero/main.dart';
 
+import '../../focos/mapa_falso.dart';
 import '../../localizacao/fakes.dart';
 import '../fakes.dart';
 
@@ -34,6 +36,7 @@ Future<void> _abrirApp(WidgetTester tester) async {
         focosRepositoryProvider.overrideWithValue(
           FocosFake([focoPerto, focoLonge]),
         ),
+        tileProviderProvider.overrideWithValue(TileProviderFalso()),
       ],
       child: const QueimadaZeroApp(),
     ),

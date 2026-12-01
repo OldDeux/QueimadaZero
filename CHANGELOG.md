@@ -4,6 +4,26 @@ Registro das alterações realizadas no projeto **QueimadaZero**.
 
 O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [0.20.0] - 2026-12-01
+
+Mapa de focos (#11).
+
+### Adicionado
+
+* Mapa dos focos com OpenStreetMap (`flutter_map`), mapa de calor no gradiente laranja-vermelho da paleta e marcadores agrupados.
+* Cor do marcador pela prioridade (#23) e, ao tocar, município, distância, risco, hora e prioridade.
+* Seletor "Mapa / Lista" na tela inicial. A lista continua disponível como caminho acessível.
+* Crédito do OpenStreetMap no mapa, exigido pela política de uso.
+* `priorizarFocosProvider`, que dá a mesma ordem e a mesma prioridade à lista e ao mapa.
+* 4 testes do mapa: marcadores com prioridade, detalhe do foco, dados salvos e troca entre mapa e lista.
+
+### Pendente
+
+* Relatos dos usuários no mapa, depois do Firebase (#8, #26).
+* Mapa baixado para uso offline (#19).
+
+---
+
 ## [0.19.0] - 2026-12-01
 
 Foto no relato de fumaça (#12).

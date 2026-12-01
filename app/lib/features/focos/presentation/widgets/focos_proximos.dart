@@ -2,24 +2,21 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../../core/geo/distancia.dart';
 import '../../../../core/presentation/async_value_view.dart';
 import '../../../../core/presentation/formatacao.dart';
 import '../../../../core/router/rotas.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../localizacao/presentation/providers/localizacao_providers.dart';
 import '../../domain/entities/area_busca.dart';
 import '../../domain/entities/foco.dart';
 import '../../domain/entities/focos_ativos.dart';
 import '../../domain/entities/prioridade_foco.dart';
-import '../../domain/usecases/classificar_prioridade.dart';
 import '../providers/focos_providers.dart';
 
 /// Lista dos focos ativos perto da pessoa, com a fonte e a hora da
 /// atualização.
 ///
-/// Fica na tela inicial até o mapa da issue #11, que pode reaproveitar o
-/// [focosAtivosProvider] e o [SituacaoFocos].
+/// Fica na tela inicial junto com o mapa (#11). É também o caminho
+/// acessível para quem usa leitor de tela.
 class FocosProximos extends ConsumerWidget {
   const FocosProximos({super.key});
 
@@ -29,7 +26,7 @@ class FocosProximos extends ConsumerWidget {
       value: ref.watch(focosAtivosProvider),
       onRetry: () => ref.invalidate(focosAtivosProvider),
       data: (focos) =>
-          focos == null ? const _SemLocalizacao() : _Lista(focos: focos),
+          focos == null ? const SemLocalizacaoFocos() : _Lista(focos: focos),
     );
   }
 }
@@ -42,39 +39,8 @@ class _Lista extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final tema = Theme.of(context);
-    final posicao = ref.watch(posicaoProvider).value;
     final area = ref.watch(areaBuscaProvider);
-    double distancia(Foco foco) => distanciaEmKm(
-      posicao?.latitude ?? area?.latitude ?? foco.latitude,
-      posicao?.longitude ?? area?.longitude ?? foco.longitude,
-      foco.latitude,
-      foco.longitude,
-    );
-    final contexto = ref.watch(contextoPrioridadeProvider);
-    final itens =
-        [
-            for (final foco in focos.focos)
-              (foco: foco, distanciaKm: distancia(foco)),
-          ].map((item) {
-            final prioridade = ClassificarPrioridade.classificar(
-              item.foco,
-              contexto(item.foco, item.distanciaKm),
-            );
-            return (
-              foco: item.foco,
-              distanciaKm: item.distanciaKm,
-              prioridade: prioridade,
-            );
-          }).toList()
-          // Os mais importantes primeiro; no empate, o mais perto.
-          ..sort((a, b) {
-            final porPrioridade = b.prioridade.pontuacao.compareTo(
-              a.prioridade.pontuacao,
-            );
-            return porPrioridade != 0
-                ? porPrioridade
-                : a.distanciaKm.compareTo(b.distanciaKm);
-          });
+    final itens = ref.watch(priorizarFocosProvider)(focos);
     final raio = (area?.raioKm ?? AreaBusca.raioPadraoKm).round();
 
     return ListView(
@@ -177,6 +143,13 @@ class _ItemFoco extends StatelessWidget {
   }
 }
 
+/// Cor de cada nível de prioridade, a mesma na lista e no mapa.
+Color corDaPrioridade(NivelPrioridade nivel) => switch (nivel) {
+  NivelPrioridade.alta => AppColors.vermelho,
+  NivelPrioridade.media => AppColors.laranjaEscuro,
+  NivelPrioridade.baixa => const Color(0xFFEDEDED),
+};
+
 /// Selo com o nível de prioridade do foco, escrito e com cor.
 class SeloPrioridade extends StatelessWidget {
   const SeloPrioridade({super.key, required this.nivel});
@@ -185,11 +158,10 @@ class SeloPrioridade extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final (fundo, texto) = switch (nivel) {
-      NivelPrioridade.alta => (AppColors.vermelho, AppColors.branco),
-      NivelPrioridade.media => (AppColors.laranjaEscuro, AppColors.branco),
-      NivelPrioridade.baixa => (const Color(0xFFEDEDED), AppColors.preto),
-    };
+    final fundo = corDaPrioridade(nivel);
+    final texto = nivel == NivelPrioridade.baixa
+        ? AppColors.preto
+        : AppColors.branco;
     return Semantics(
       label: 'Prioridade ${nivel.rotulo.toLowerCase()}',
       excludeSemantics: true,
@@ -249,8 +221,9 @@ class _Vazio extends StatelessWidget {
   }
 }
 
-class _SemLocalizacao extends StatelessWidget {
-  const _SemLocalizacao();
+/// Pede para ativar a localização, sem a qual não há focos para mostrar.
+class SemLocalizacaoFocos extends StatelessWidget {
+  const SemLocalizacaoFocos({super.key});
 
   @override
   Widget build(BuildContext context) {

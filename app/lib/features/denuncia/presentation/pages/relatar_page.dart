@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:image_picker/image_picker.dart';
 
-import '../../../../core/error/failures.dart';
+import '../../../../core/result.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../domain/entities/foto.dart';
-import '../providers/captura_foto_provider.dart';
+import '../../domain/entities/origem_foto.dart';
 import '../providers/denuncia_providers.dart';
 
 /// Fluxo de relato com captura e tratamento da foto.
@@ -21,32 +20,26 @@ class _RelatarPageState extends ConsumerState<RelatarPage> {
   bool _ocupado = false;
   String? _erroFoto;
 
-  Future<void> _capturar(ImageSource origem) async {
+  Future<void> _capturar(OrigemFoto origem) async {
     if (_ocupado) return;
     setState(() {
       _ocupado = true;
       _erroFoto = null;
     });
 
-    try {
-      final bytesDaCamera = await ref.read(capturarFotoProvider)(origem);
-      if (!mounted || bytesDaCamera == null) return;
-
-      final resultado = await ref.read(prepararFotoProvider)(bytesDaCamera);
-      if (!mounted) return;
-      final foto = resultado.getOrThrow();
-      setState(() => _foto = foto);
-    } on Failure catch (falha) {
-      if (mounted) setState(() => _erroFoto = falha.message);
-    } catch (_) {
-      if (mounted) {
-        setState(() {
-          _erroFoto = 'Não foi possível adicionar a foto. Tente novamente.';
-        });
+    final resultado = await ref.read(capturarFotoProvider)(origem);
+    if (!mounted) return;
+    setState(() {
+      _ocupado = false;
+      switch (resultado) {
+        case Success(:final value?):
+          _foto = value;
+        case Success():
+          break; // A pessoa cancelou: mantém a foto que já havia.
+        case Failed(:final failure):
+          _erroFoto = failure.message;
       }
-    } finally {
-      if (mounted) setState(() => _ocupado = false);
-    }
+    });
   }
 
   void _removerFoto() {
@@ -162,7 +155,7 @@ class _RelatarPageState extends ConsumerState<RelatarPage> {
                         OutlinedButton.icon(
                           onPressed: _ocupado
                               ? null
-                              : () => _capturar(ImageSource.camera),
+                              : () => _capturar(OrigemFoto.camera),
                           icon: const Icon(Icons.add_a_photo_outlined),
                           label: Text(
                             _foto == null ? 'Tirar foto' : 'Tirar outra foto',
@@ -171,7 +164,7 @@ class _RelatarPageState extends ConsumerState<RelatarPage> {
                         OutlinedButton.icon(
                           onPressed: _ocupado
                               ? null
-                              : () => _capturar(ImageSource.gallery),
+                              : () => _capturar(OrigemFoto.galeria),
                           icon: const Icon(Icons.photo_library_outlined),
                           label: const Text('Escolher da galeria'),
                         ),

@@ -5,14 +5,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
-import 'package:image_picker/image_picker.dart';
 import 'package:queimada_zero/core/error/failures.dart';
 import 'package:queimada_zero/core/result.dart';
 import 'package:queimada_zero/core/theme/app_theme.dart';
+import 'package:queimada_zero/features/denuncia/data/datasources/camera_datasource.dart';
 import 'package:queimada_zero/features/denuncia/domain/entities/foto.dart';
+import 'package:queimada_zero/features/denuncia/domain/entities/origem_foto.dart';
 import 'package:queimada_zero/features/denuncia/domain/repositories/foto_repository.dart';
 import 'package:queimada_zero/features/denuncia/presentation/pages/relatar_page.dart';
-import 'package:queimada_zero/features/denuncia/presentation/providers/captura_foto_provider.dart';
 import 'package:queimada_zero/features/denuncia/presentation/providers/denuncia_providers.dart';
 
 class _FotoRepositoryFake implements FotoRepository {
@@ -28,15 +28,27 @@ class _FotoRepositoryFake implements FotoRepository {
   }
 }
 
+/// Câmera de mentira: devolve o que [capturar] mandar.
+class _CameraFake implements CameraDataSource {
+  _CameraFake(this._capturar);
+
+  final Future<Uint8List?> Function(OrigemFoto) _capturar;
+
+  @override
+  Future<Uint8List?> capturar(OrigemFoto origem) => _capturar(origem);
+}
+
 Future<void> _abrir(
   WidgetTester tester, {
-  Future<Uint8List?> Function(ImageSource)? capturar,
+  Future<Uint8List?> Function(OrigemFoto)? capturar,
   FotoRepository? repositorio,
 }) async {
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
-        capturarFotoProvider.overrideWithValue(capturar ?? ((_) async => null)),
+        cameraDataSourceProvider.overrideWithValue(
+          _CameraFake(capturar ?? (_) async => null),
+        ),
         if (repositorio != null)
           fotoRepositoryProvider.overrideWithValue(repositorio),
       ],
@@ -90,7 +102,7 @@ void main() {
     final repositorio = _FotoRepositoryFake(
       Success(Foto(bytes: tratada, largura: 2, altura: 2)),
     );
-    ImageSource? origemUsada;
+    OrigemFoto? origemUsada;
     await _abrir(
       tester,
       repositorio: repositorio,
@@ -101,7 +113,7 @@ void main() {
     );
 
     await _tocar(tester, 'Tirar foto');
-    expect(origemUsada, ImageSource.camera);
+    expect(origemUsada, OrigemFoto.camera);
     expect(repositorio.recebido, same(original));
     final imagem = tester.widget<Image>(find.byType(Image));
     expect((imagem.image as MemoryImage).bytes, same(tratada));
@@ -113,7 +125,7 @@ void main() {
   });
 
   testWidgets('cancelar a galeria não gera erro nem foto', (tester) async {
-    ImageSource? origemUsada;
+    OrigemFoto? origemUsada;
     await _abrir(
       tester,
       capturar: (origem) async {
@@ -123,7 +135,7 @@ void main() {
     );
 
     await _tocar(tester, 'Escolher da galeria');
-    expect(origemUsada, ImageSource.gallery);
+    expect(origemUsada, OrigemFoto.galeria);
     expect(find.text('Nenhuma foto adicionada'), findsOneWidget);
     expect(find.text('Remover foto'), findsNothing);
     expect(tester.takeException(), isNull);

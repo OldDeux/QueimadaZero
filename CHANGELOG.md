@@ -4,6 +4,26 @@ Registro das alterações realizadas no projeto **QueimadaZero**.
 
 O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [0.22.0] - 2026-12-01
+
+Fila de relatos sem internet (#29).
+
+### Adicionado
+
+* Casos de uso `EnfileirarRelato` e `EnviarFila`: o relato fica guardado no celular com foto, posição, descrição e hora, e sai quando a conexão volta, sem duplicar (#28). A regra está em `docs/fila-relatos.md`.
+* `EnviadorFila`, que tenta enviar ao voltar a rede, a cada 2 minutos e pelo botão "Tentar enviar agora".
+* Pacote `connectivity_plus`, para saber quando a rede volta.
+* Botão "Enviar relato" na tela "Estou vendo fumaça", com a localização atual e a descrição.
+* Seção "Esperando envio" em "Meus relatos", com o status "Na fila" e as tentativas.
+* Contrato `EnvioRelatosRepository` e envio de mentira no modo de demonstração. O envio real chega com o Firestore (#26).
+* 15 testes: fila, reenvio ao reconectar, sem duplicar, fila cheia, tela de relato e "Meus relatos".
+
+### Alterado
+
+* Os testes da tela de relato passam a usar a localização de teste e um roteador, por causa do envio.
+
+---
+
 ## [0.21.0] - 2026-12-01
 
 Agrupamento de relatos de fumaça (#24).

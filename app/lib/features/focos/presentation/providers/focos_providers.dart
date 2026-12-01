@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 
 import '../../../../core/geo/distancia.dart';
 
+import '../../../denuncia/presentation/providers/relatos_providers.dart';
 import '../../../localizacao/presentation/providers/localizacao_providers.dart';
 import '../../data/datasources/focos_demonstracao_datasource.dart';
 import '../../data/datasources/focos_local_datasource.dart';
@@ -94,10 +95,14 @@ final focosAtivosProvider = FutureProvider<FocosAtivos?>((ref) async {
 /// Depois, basta devolver aqui o índice do provider da qualidade do ar.
 final indiceQualidadeArProvider = Provider<int?>((ref) => null);
 
-/// Quantos relatos de fumaça foram agrupados com cada foco, pelo id do foco.
+/// Quantos relatos de fumaça foram agrupados com cada foco, pelo id do foco
+/// (#24).
 ///
-/// Fica `null` até o agrupamento de ocorrências (#24) existir.
-final denunciasPorFocoProvider = Provider<Map<String, int>?>((ref) => null);
+/// Fica `null` enquanto não há fonte de relatos (#26) ou eles ainda estão
+/// carregando. Aí a prioridade deixa os relatos fora da conta.
+final denunciasPorFocoProvider = Provider<Map<String, int>?>(
+  (ref) => ref.watch(relatosAgrupadosProvider).value?.relatosPorFoco,
+);
 
 /// Monta o [ContextoPrioridade] de um foco com os dados disponíveis agora.
 final contextoPrioridadeProvider =
@@ -116,25 +121,37 @@ typedef FocoPriorizado = ({
   Foco foco,
   double distanciaKm,
   PrioridadeFoco prioridade,
+
+  /// Relatos de fumaça agrupados com o foco (#24).
+  int relatos,
 });
+
+/// Distância da pessoa até um ponto. Sem a posição exata, usa o centro da
+/// área de busca.
+final distanciaAtePessoaProvider =
+    Provider<double Function(double latitude, double longitude)>((ref) {
+      final posicao = ref.watch(posicaoProvider).value;
+      final area = ref.watch(areaBuscaProvider);
+      return (latitude, longitude) => distanciaEmKm(
+        posicao?.latitude ?? area?.latitude ?? latitude,
+        posicao?.longitude ?? area?.longitude ?? longitude,
+        latitude,
+        longitude,
+      );
+    });
 
 /// Calcula a distância e a prioridade de cada foco e ordena do mais
 /// importante para o menos importante; no empate, do mais perto para o mais
 /// longe. A lista e o mapa (#11) usam a mesma ordem e as mesmas cores.
 final priorizarFocosProvider =
     Provider<List<FocoPriorizado> Function(FocosAtivos ativos)>((ref) {
-      final posicao = ref.watch(posicaoProvider).value;
-      final area = ref.watch(areaBuscaProvider);
+      final distanciaAte = ref.watch(distanciaAtePessoaProvider);
       final contexto = ref.watch(contextoPrioridadeProvider);
+      final relatos = ref.watch(denunciasPorFocoProvider);
       return (ativos) {
         final itens = <FocoPriorizado>[];
         for (final foco in ativos.focos) {
-          final distancia = distanciaEmKm(
-            posicao?.latitude ?? area?.latitude ?? foco.latitude,
-            posicao?.longitude ?? area?.longitude ?? foco.longitude,
-            foco.latitude,
-            foco.longitude,
-          );
+          final distancia = distanciaAte(foco.latitude, foco.longitude);
           itens.add((
             foco: foco,
             distanciaKm: distancia,
@@ -142,6 +159,7 @@ final priorizarFocosProvider =
               foco,
               contexto(foco, distancia),
             ),
+            relatos: relatos?[foco.id] ?? 0,
           ));
         }
         return itens..sort((a, b) {

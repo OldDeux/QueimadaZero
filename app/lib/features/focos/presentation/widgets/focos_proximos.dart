@@ -6,6 +6,8 @@ import '../../../../core/presentation/async_value_view.dart';
 import '../../../../core/presentation/formatacao.dart';
 import '../../../../core/router/rotas.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../denuncia/domain/entities/relato_fumaca.dart';
+import '../../../denuncia/presentation/providers/relatos_providers.dart';
 import '../../domain/entities/area_busca.dart';
 import '../../domain/entities/foco.dart';
 import '../../domain/entities/focos_ativos.dart';
@@ -41,6 +43,14 @@ class _Lista extends ConsumerWidget {
     final tema = Theme.of(context);
     final area = ref.watch(areaBuscaProvider);
     final itens = ref.watch(priorizarFocosProvider)(focos);
+    final distanciaAte = ref.watch(distanciaAtePessoaProvider);
+    final semFoco = [...?ref.watch(relatosAgrupadosProvider).value?.semFoco]
+      ..sort(
+        (a, b) => distanciaAte(
+          a.latitude,
+          a.longitude,
+        ).compareTo(distanciaAte(b.latitude, b.longitude)),
+      );
     final raio = (area?.raioKm ?? AreaBusca.raioPadraoKm).round();
 
     return ListView(
@@ -63,7 +73,27 @@ class _Lista extends ConsumerWidget {
               foco: item.foco,
               distanciaKm: item.distanciaKm,
               prioridade: item.prioridade.nivel,
+              relatos: item.relatos,
             ),
+        if (semFoco.isNotEmpty) ...[
+          const SizedBox(height: 20),
+          Semantics(
+            header: true,
+            child: Text(
+              'Fumaça relatada sem foco do satélite',
+              style: tema.textTheme.titleMedium,
+            ),
+          ),
+          const SizedBox(height: 4),
+          const Text(
+            'Pessoas viram fumaça, mas o INPE ainda não detectou fogo perto.',
+          ),
+          for (final grupo in semFoco)
+            ItemFumacaRelatada(
+              grupo: grupo,
+              distanciaKm: distanciaAte(grupo.latitude, grupo.longitude),
+            ),
+        ],
       ],
     );
   }
@@ -112,11 +142,13 @@ class _ItemFoco extends StatelessWidget {
     required this.foco,
     required this.distanciaKm,
     required this.prioridade,
+    required this.relatos,
   });
 
   final Foco foco;
   final double distanciaKm;
   final NivelPrioridade prioridade;
+  final int relatos;
 
   @override
   Widget build(BuildContext context) {
@@ -134,10 +166,46 @@ class _ItemFoco extends StatelessWidget {
         subtitle: Text(
           '${Formatacao.distancia(distanciaKm)} · '
           'risco ${foco.risco.rotulo.toLowerCase()}\n'
-          'Detectado ${Formatacao.dia(foco.detectadoEm).toLowerCase()}',
+          'Detectado ${Formatacao.dia(foco.detectadoEm).toLowerCase()}'
+          '${relatos > 0 ? '\n${rotuloRelatos(relatos)} de fumaça' : ''}',
         ),
         isThreeLine: true,
         trailing: SeloPrioridade(nivel: prioridade),
+      ),
+    );
+  }
+}
+
+/// "1 relato", "3 relatos".
+String rotuloRelatos(int quantidade) =>
+    quantidade == 1 ? '1 relato' : '$quantidade relatos';
+
+/// Grupo de relatos de fumaça sem foco do INPE por perto (#24).
+class ItemFumacaRelatada extends StatelessWidget {
+  const ItemFumacaRelatada({
+    super.key,
+    required this.grupo,
+    required this.distanciaKm,
+  });
+
+  final GrupoRelatos grupo;
+  final double distanciaKm;
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      margin: const EdgeInsets.only(top: 8),
+      child: ListTile(
+        leading: const Icon(
+          Icons.cloud_outlined,
+          color: AppColors.cinza,
+          size: 32,
+        ),
+        title: Text('${rotuloRelatos(grupo.quantidade)} de fumaça'),
+        subtitle: Text(
+          '${Formatacao.distancia(distanciaKm)} · último '
+          '${Formatacao.dia(grupo.ultimoEm).toLowerCase()}',
+        ),
       ),
     );
   }

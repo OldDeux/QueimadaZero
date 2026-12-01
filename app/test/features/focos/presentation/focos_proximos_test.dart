@@ -5,6 +5,9 @@ import 'package:queimada_zero/app.dart';
 import 'package:queimada_zero/core/error/failures.dart';
 import 'package:queimada_zero/core/result.dart';
 import 'package:queimada_zero/features/alertas/presentation/providers/alertas_providers.dart';
+import 'package:queimada_zero/features/denuncia/domain/entities/relato_fumaca.dart';
+import 'package:queimada_zero/features/denuncia/domain/repositories/relatos_repository.dart';
+import 'package:queimada_zero/features/denuncia/presentation/providers/relatos_providers.dart';
 import 'package:queimada_zero/features/focos/domain/entities/area_busca.dart';
 import 'package:queimada_zero/features/focos/domain/entities/foco.dart';
 import 'package:queimada_zero/features/focos/domain/entities/focos_ativos.dart';
@@ -33,6 +36,17 @@ class _Repositorio implements FocosRepository {
   }
 }
 
+/// Relatos de fumaça de outras pessoas (#24).
+class _Relatos implements RelatosRepository {
+  _Relatos(this.relatos);
+
+  final List<RelatoFumaca> relatos;
+
+  @override
+  Future<Result<List<RelatoFumaca>>> listarRelatos(AreaBusca area) async =>
+      Success(relatos);
+}
+
 late GpsFake _gps;
 
 Future<void> _abrirApp(
@@ -40,6 +54,7 @@ Future<void> _abrirApp(
   _Repositorio repositorio, {
   bool localizacao = true,
   VisualizacaoFocos visualizacao = VisualizacaoFocos.lista,
+  List<RelatoFumaca>? relatos,
 }) async {
   tester.view.physicalSize = const Size(375 * 3, 812 * 3);
   tester.view.devicePixelRatio = 3;
@@ -56,6 +71,8 @@ Future<void> _abrirApp(
         alertasLocalDataSourceProvider.overrideWithValue(AlertasEmMemoria()),
         focosRepositoryProvider.overrideWithValue(repositorio),
         tileProviderProvider.overrideWithValue(TileProviderFalso()),
+        if (relatos != null)
+          relatosRepositoryProvider.overrideWithValue(_Relatos(relatos)),
       ],
       child: const QueimadaZeroApp(),
     ),
@@ -283,6 +300,60 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.byType(FocosMapa), findsOne);
+    });
+  });
+
+  group('relatos agrupados (#24)', () {
+    RelatoFumaca relato(String id, double latitude, double longitude) =>
+        RelatoFumaca(
+          id: id,
+          latitude: latitude,
+          longitude: longitude,
+          enviadoEm: DateTime.now().subtract(const Duration(minutes: 20)),
+        );
+
+    testWidgets('mostra os relatos no foco e a fumaça sem foco', (
+      tester,
+    ) async {
+      await _abrirApp(
+        tester,
+        _Repositorio(
+          Success(
+            FocosAtivos(focos: [focoLonge], atualizadoEm: DateTime.now()),
+          ),
+        ),
+        relatos: [
+          // Perto do foco a 25 km.
+          relato('a', -13.1900, longitudeBase),
+          relato('b', -13.2000, longitudeBase),
+          relato('c', -13.1950, -38.5050),
+          // A 12 km ao norte, sem foco perto.
+          relato('d', -12.8630, longitudeBase),
+          relato('e', -12.8640, longitudeBase),
+        ],
+      );
+
+      expect(find.textContaining('3 relatos de fumaça'), findsOne);
+      await tester.scrollUntilVisible(find.text('2 relatos de fumaça'), 200);
+      expect(find.text('Fumaça relatada sem foco do satélite'), findsOne);
+      expect(find.text('2 relatos de fumaça'), findsOne);
+    });
+
+    testWidgets('sem fonte de relatos, nada muda na lista', (tester) async {
+      await _abrirApp(
+        tester,
+        _Repositorio(
+          Success(
+            FocosAtivos(focos: [focoLonge], atualizadoEm: DateTime.now()),
+          ),
+        ),
+      );
+
+      expect(
+        find.textContaining(RegExp(r'\d+ relatos? de fumaça')),
+        findsNothing,
+      );
+      expect(find.text('Fumaça relatada sem foco do satélite'), findsNothing);
     });
   });
 }

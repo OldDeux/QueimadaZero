@@ -8,6 +8,8 @@ import 'package:latlong2/latlong.dart';
 import '../../../../core/presentation/async_value_view.dart';
 import '../../../../core/presentation/formatacao.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../denuncia/domain/entities/relato_fumaca.dart';
+import '../../../denuncia/presentation/providers/relatos_providers.dart';
 import '../../../localizacao/presentation/providers/localizacao_providers.dart';
 import '../../domain/entities/area_busca.dart';
 import '../../domain/entities/focos_ativos.dart';
@@ -68,6 +70,8 @@ class _Mapa extends ConsumerWidget {
         ? LatLng(posicao.latitude, posicao.longitude)
         : LatLng(area?.latitude ?? 0, area?.longitude ?? 0);
     final itens = ref.watch(priorizarFocosProvider)(ativos);
+    final distanciaAte = ref.watch(distanciaAtePessoaProvider);
+    final semFoco = ref.watch(relatosAgrupadosProvider).value?.semFoco ?? [];
     final raio = (area?.raioKm ?? AreaBusca.raioPadraoKm).round();
 
     return Stack(
@@ -131,6 +135,25 @@ class _Mapa extends ConsumerWidget {
                   ),
                 ),
               ),
+            ),
+            // Fumaça que só as pessoas viram (#24). Os relatos ligados a um
+            // foco não ganham marcador próprio: aparecem no foco.
+            MarkerLayer(
+              markers: [
+                for (final grupo in semFoco)
+                  Marker(
+                    point: LatLng(grupo.latitude, grupo.longitude),
+                    width: 48,
+                    height: 48,
+                    child: _MarcadorFumaca(
+                      grupo: grupo,
+                      distanciaKm: distanciaAte(
+                        grupo.latitude,
+                        grupo.longitude,
+                      ),
+                    ),
+                  ),
+              ],
             ),
             if (posicao != null)
               MarkerLayer(
@@ -241,6 +264,47 @@ class _MarcadorFoco extends StatelessWidget {
   }
 }
 
+class _MarcadorFumaca extends StatelessWidget {
+  const _MarcadorFumaca({required this.grupo, required this.distanciaKm});
+
+  final GrupoRelatos grupo;
+  final double distanciaKm;
+
+  @override
+  Widget build(BuildContext context) {
+    final rotulo = '${rotuloRelatos(grupo.quantidade)} de fumaça';
+    return Semantics(
+      button: true,
+      label: '$rotulo, sem foco do satélite',
+      excludeSemantics: true,
+      child: GestureDetector(
+        onTap: () => showModalBottomSheet<void>(
+          context: context,
+          builder: (_) => SafeArea(
+            child: ListTile(
+              contentPadding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+              leading: const Icon(Icons.cloud_outlined, size: 32),
+              title: Text(rotulo),
+              subtitle: Text(
+                '${Formatacao.distancia(distanciaKm)} · último '
+                '${Formatacao.dia(grupo.ultimoEm).toLowerCase()}\n'
+                'O INPE ainda não detectou fogo perto.',
+              ),
+              isThreeLine: true,
+            ),
+          ),
+        ),
+        child: const Icon(
+          Icons.cloud,
+          color: AppColors.cinza,
+          size: 36,
+          shadows: [Shadow(color: AppColors.branco, blurRadius: 4)],
+        ),
+      ),
+    );
+  }
+}
+
 void _mostrarDetalhes(BuildContext context, FocoPriorizado item) {
   final Foco foco = item.foco;
   showModalBottomSheet<void>(
@@ -252,7 +316,8 @@ void _mostrarDetalhes(BuildContext context, FocoPriorizado item) {
         subtitle: Text(
           '${Formatacao.distancia(item.distanciaKm)} · '
           'risco ${foco.risco.rotulo.toLowerCase()}\n'
-          'Detectado ${Formatacao.dia(foco.detectadoEm).toLowerCase()}',
+          'Detectado ${Formatacao.dia(foco.detectadoEm).toLowerCase()}'
+          '${item.relatos > 0 ? '\n${rotuloRelatos(item.relatos)} de fumaça' : ''}',
         ),
         isThreeLine: true,
         trailing: SeloPrioridade(nivel: item.prioridade.nivel),

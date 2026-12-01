@@ -9,12 +9,15 @@ import 'package:queimada_zero/features/focos/domain/entities/area_busca.dart';
 import 'package:queimada_zero/features/focos/domain/entities/foco.dart';
 import 'package:queimada_zero/features/focos/domain/entities/focos_ativos.dart';
 import 'package:queimada_zero/features/focos/domain/repositories/focos_repository.dart';
+import 'package:queimada_zero/features/focos/presentation/pages/mapa_page.dart';
 import 'package:queimada_zero/features/focos/presentation/providers/focos_providers.dart';
+import 'package:queimada_zero/features/focos/presentation/widgets/focos_mapa.dart';
 import 'package:queimada_zero/features/localizacao/presentation/providers/localizacao_providers.dart';
 import 'package:queimada_zero/main.dart';
 
 import '../../alertas/fakes.dart';
 import '../../localizacao/fakes.dart';
+import '../mapa_falso.dart';
 
 /// Repositório que devolve [resultado] e conta as consultas.
 class _Repositorio implements FocosRepository {
@@ -36,6 +39,7 @@ Future<void> _abrirApp(
   WidgetTester tester,
   _Repositorio repositorio, {
   bool localizacao = true,
+  VisualizacaoFocos visualizacao = VisualizacaoFocos.lista,
 }) async {
   tester.view.physicalSize = const Size(375 * 3, 812 * 3);
   tester.view.devicePixelRatio = 3;
@@ -51,6 +55,7 @@ Future<void> _abrirApp(
         ),
         alertasLocalDataSourceProvider.overrideWithValue(AlertasEmMemoria()),
         focosRepositoryProvider.overrideWithValue(repositorio),
+        tileProviderProvider.overrideWithValue(TileProviderFalso()),
       ],
       child: const QueimadaZeroApp(),
     ),
@@ -58,6 +63,10 @@ Future<void> _abrirApp(
   await tester.pumpAndSettle();
   _gps.controlador.add(posicaoDeTeste);
   await tester.pumpAndSettle();
+  if (visualizacao == VisualizacaoFocos.lista) {
+    await tester.tap(find.text('Lista'));
+    await tester.pumpAndSettle();
+  }
 }
 
 void main() {
@@ -175,5 +184,105 @@ void main() {
       findsOne,
     );
     expect(repositorio.consultas, 0);
+  });
+
+  group('mapa (#11)', () {
+    // A 12 km, fora do raio do alerta, numa área urbana: prioridade alta.
+    final cidade = Foco(
+      id: 'cidade',
+      latitude: -13.07911,
+      longitude: longitudeBase,
+      risco: NivelRisco.moderado,
+      detectadoEm: DateTime.now(),
+      local: 'Lauro de Freitas, BA',
+      ocupacao: OcupacaoSolo.urbana,
+    );
+
+    testWidgets('abre no mapa, com prioridade nos marcadores e o crédito', (
+      tester,
+    ) async {
+      await _abrirApp(
+        tester,
+        _Repositorio(
+          Success(
+            FocosAtivos(
+              focos: [focoLonge, cidade],
+              atualizadoEm: DateTime.now(),
+            ),
+          ),
+        ),
+        visualizacao: VisualizacaoFocos.mapa,
+      );
+
+      expect(find.byType(FocosMapa), findsOne);
+      expect(find.textContaining('Fonte: INPE'), findsOne);
+      expect(find.text('© OpenStreetMap contributors'), findsOne);
+      expect(
+        find.bySemanticsLabel('Foco em Lauro de Freitas, BA, prioridade alta'),
+        findsOne,
+      );
+    });
+
+    testWidgets('tocar no foco mostra os detalhes com a prioridade', (
+      tester,
+    ) async {
+      await _abrirApp(
+        tester,
+        _Repositorio(
+          Success(FocosAtivos(focos: [cidade], atualizadoEm: DateTime.now())),
+        ),
+        visualizacao: VisualizacaoFocos.mapa,
+      );
+
+      await tester.tap(
+        find.bySemanticsLabel('Foco em Lauro de Freitas, BA, prioridade alta'),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('12,0 km · risco moderado'), findsOne);
+      expect(find.text('Alta'), findsOne);
+    });
+
+    testWidgets('mostra os focos salvos também no mapa', (tester) async {
+      await _abrirApp(
+        tester,
+        _Repositorio(
+          Success(
+            FocosAtivos(
+              focos: [cidade],
+              atualizadoEm: DateTime.now(),
+              doCache: true,
+            ),
+          ),
+        ),
+        visualizacao: VisualizacaoFocos.mapa,
+      );
+
+      expect(find.textContaining('Mostrando os focos salvos'), findsOne);
+    });
+
+    testWidgets('troca entre o mapa e a lista', (tester) async {
+      await _abrirApp(
+        tester,
+        _Repositorio(
+          Success(FocosAtivos(focos: [cidade], atualizadoEm: DateTime.now())),
+        ),
+        visualizacao: VisualizacaoFocos.mapa,
+      );
+
+      await tester.tap(find.text('Lista'));
+      await tester.pumpAndSettle();
+      expect(find.text('Focos perto de você'), findsOne);
+      expect(find.byType(FocosMapa), findsNothing);
+
+      await tester.tap(
+        find.descendant(
+          of: find.byType(SegmentedButton<VisualizacaoFocos>),
+          matching: find.text('Mapa'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(FocosMapa), findsOne);
+    });
   });
 }

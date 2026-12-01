@@ -14,6 +14,22 @@ enum NivelRisco {
   final String rotulo;
 }
 
+/// O que existe no lugar do foco, segundo o mapa de vegetação que o INPE
+/// cruza com cada detecção. Usado na prioridade (#23) como sinal de gente
+/// por perto, da área sem ocupação à cidade.
+///
+/// [desconhecida] é usado quando a fonte não informa.
+enum OcupacaoSolo {
+  desconhecida('Não informada'),
+  vegetacaoNativa('Vegetação nativa'),
+  rural('Lavoura ou pasto'),
+  urbana('Área urbana ou construída');
+
+  const OcupacaoSolo(this.rotulo);
+
+  final String rotulo;
+}
+
 /// Foco de queimada ativo.
 final class Foco {
   const Foco({
@@ -23,6 +39,7 @@ final class Foco {
     required this.risco,
     required this.detectadoEm,
     this.local,
+    this.ocupacao = OcupacaoSolo.desconhecida,
   });
 
   /// Identifica o mesmo foco entre uma consulta e outra. É usado para não
@@ -35,4 +52,7 @@ final class Foco {
 
   /// Bairro ou município, quando a fonte informa.
   final String? local;
+
+  /// O que existe no lugar do foco.
+  final OcupacaoSolo ocupacao;
 }

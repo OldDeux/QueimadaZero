@@ -150,6 +150,24 @@ class _Destaque extends StatelessWidget {
             textAlign: TextAlign.center,
             style: branco.copyWith(fontSize: 17),
           ),
+          if (alerta.prioridade case final prioridade?) ...[
+            const SizedBox(height: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+              decoration: BoxDecoration(
+                color: AppColors.branco,
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Text(
+                'Prioridade ${prioridade.rotulo.toLowerCase()}',
+                style: const TextStyle(
+                  color: AppColors.vermelho,
+                  fontSize: 15,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ),
+          ],
           const SizedBox(height: 16),
           Container(
             padding: const EdgeInsets.symmetric(vertical: 12),
@@ -246,8 +264,12 @@ class _AlertaAnterior extends StatelessWidget {
           style: const TextStyle(fontWeight: FontWeight.w700),
         ),
         subtitle: Text(
-          '${Formatacao.dia(alerta.recebidoEm)} · '
-          '${Formatacao.distancia(alerta.distanciaKm)}',
+          [
+            Formatacao.dia(alerta.recebidoEm),
+            Formatacao.distancia(alerta.distanciaKm),
+            if (alerta.prioridade case final prioridade?)
+              'prioridade ${prioridade.rotulo.toLowerCase()}',
+          ].join(' · '),
         ),
         trailing: const Icon(Icons.chevron_right),
         onTap: () => context.pushReplacement(Rotas.alerta(alerta.focoId)),

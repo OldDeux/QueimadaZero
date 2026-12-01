@@ -20,7 +20,7 @@ https://terrabrasilis.dpi.inpe.br/queimadas/geoserver/wfs?service=WFS&version=2.
 
 * **Raio de 30 km em volta da pessoa.** É bem maior que o raio do alerta (10 km, ver [`alertas.md`](alertas.md)). A posição é arredondada em 0,05° (cerca de 5,5 km), então andar alguns metros não gera uma nova consulta.
 * **Ativo é o foco das últimas 24 horas.** Os focos de 24 a 48 horas atrás ficam de fora.
-* **Detecções do mesmo fogo viram um foco só.** O GOES detecta o mesmo fogo a cada 10 minutos, e cada detecção vem com um `id` diferente. As detecções a até 2 km umas das outras são juntadas. O foco fica com o `id` e a posição da primeira detecção, a hora da mais recente e o maior risco. Num teste no Pará, 720 detecções em 24 horas viraram 47 focos. Sem isso, o alerta avisaria de novo a cada passagem do satélite.
+* **Detecções do mesmo fogo viram um foco só.** O GOES detecta o mesmo fogo a cada 10 minutos, e cada detecção vem com um `id` diferente. As detecções a até 2 km umas das outras são juntadas. O foco fica com o `id` e a posição da primeira detecção, a hora da mais recente, o maior risco e a ocupação mais habitada. Num teste no Pará, 720 detecções em 24 horas viraram 47 focos. Sem isso, o alerta avisaria de novo a cada passagem do satélite.
 * **Atualização a cada 10 minutos**, que é o intervalo em que o INPE publica focos novos.
 * **Sem localização, sem consulta.** Com a localização desligada ([`localizacao.md`](localizacao.md)), a tela pede para ativar e nada é buscado.
 
@@ -52,7 +52,7 @@ Só a última área consultada fica salva. O cache completo, com leitura offline
 
 ## Na tela
 
-Enquanto o mapa (#11) não fica pronto, a tela inicial mostra a lista "Focos perto de você": município, distância, risco e hora da detecção, do mais perto ao mais longe. Embaixo do título ficam a fonte e a hora da atualização.
+Enquanto o mapa (#11) não fica pronto, a tela inicial mostra a lista "Focos perto de você": município, distância, risco, hora da detecção e prioridade, do mais importante ao menos importante ([`prioridade-focos.md`](prioridade-focos.md)). Embaixo do título ficam a fonte e a hora da atualização.
 
 ## Para as outras issues
 

@@ -14,6 +14,35 @@ void main() {
     expect(foco.detectadoEm, DateTime.utc(2026, 11, 30, 15, 32));
     expect(foco.risco, NivelRisco.alto);
     expect(foco.local, 'Lauro de Freitas, BA');
+    expect(foco.ocupacao, OcupacaoSolo.rural);
+  });
+
+  test('converte a vegetação do INPE na ocupação do solo', () {
+    expect(
+      FocoModel.ocupacaoDoInpe(
+        'Corpos agua/Solos expostos/Mineracao/Areas urbanas e construidas/'
+        'neve e gelo',
+      ),
+      OcupacaoSolo.urbana,
+    );
+    expect(
+      FocoModel.ocupacaoDoInpe('Pastagens e gramíneas'),
+      OcupacaoSolo.rural,
+    );
+    expect(
+      FocoModel.ocupacaoDoInpe('Agricultura e diversos'),
+      OcupacaoSolo.rural,
+    );
+    expect(
+      FocoModel.ocupacaoDoInpe('Floresta Ombrófila densa'),
+      OcupacaoSolo.vegetacaoNativa,
+    );
+    expect(
+      FocoModel.ocupacaoDoInpe('Savana; Caatinga aberta'),
+      OcupacaoSolo.vegetacaoNativa,
+    );
+    expect(FocoModel.ocupacaoDoInpe(null), OcupacaoSolo.desconhecida);
+    expect(FocoModel.ocupacaoDoInpe(' '), OcupacaoSolo.desconhecida);
   });
 
   test('converte o risco de fogo nas faixas do INPE', () {
@@ -43,7 +72,11 @@ void main() {
   });
 
   test('o formato do cache volta igual', () {
-    final foco = focoDeTeste(risco: NivelRisco.desconhecido, local: null);
+    final foco = focoDeTeste(
+      risco: NivelRisco.desconhecido,
+      local: null,
+      ocupacao: OcupacaoSolo.urbana,
+    );
     final copia = FocoModel.fromJson(FocoModel.toJson(foco));
 
     expect(copia.id, foco.id);
@@ -52,5 +85,12 @@ void main() {
     expect(copia.risco, foco.risco);
     expect(copia.detectadoEm, foco.detectadoEm);
     expect(copia.local, isNull);
+    expect(copia.ocupacao, OcupacaoSolo.urbana);
+  });
+
+  test('o cache de antes da ocupação continua legível', () {
+    final json = FocoModel.toJson(focoDeTeste())..remove('ocupacao');
+
+    expect(FocoModel.fromJson(json).ocupacao, OcupacaoSolo.desconhecida);
   });
 }

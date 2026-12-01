@@ -7,7 +7,7 @@ O alerta de proximidade avisa quando surge um foco de queimada perto da pessoa. 
 * **Raio de 10 km.** A fumaça de um foco a essa distância já pode chegar até a pessoa, dependendo do vento. O valor fica em `VerificarProximidade.raioPadraoKm`.
 * **Em tempo real.** A distância é recalculada a cada nova posição do GPS e a cada nova lista de focos.
 * **Sem repetição.** Cada foco gera um alerta só uma vez. O histórico fica salvo no celular, então o aviso não se repete nem depois de fechar e abrir o app.
-* **Vários focos de uma vez.** A tela abre o alerta do foco mais perto, e os outros aparecem em "Alertas anteriores".
+* **Vários focos de uma vez.** A tela abre o alerta do foco mais importante ([`prioridade-focos.md`](prioridade-focos.md)), e os outros aparecem em "Alertas anteriores".
 * **Respeita a localização.** Com a localização desligada ([`localizacao.md`](localizacao.md)), nada é verificado.
 * **Som e vibração.** O alerta toca e vibra. As duas opções começam ligadas e podem ser desligadas nas configurações.
 

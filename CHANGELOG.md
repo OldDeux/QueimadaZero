@@ -4,6 +4,25 @@ Registro das alterações realizadas no projeto **QueimadaZero**.
 
 O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [0.19.0] - 2026-12-01
+
+Foto no relato de fumaça (#12).
+
+### Adicionado
+
+* Captura de foto pela câmera e seleção pela galeria com `image_picker`, limitada a 1600 px já na captura.
+* Caso de uso `CapturarFoto`, que tira a foto e já a prepara com o `PrepararFoto` (#27), com `CameraDataSource` e `CameraRepository` nas camadas de dados e domínio.
+* Pré-visualização da foto tratada, com opção de trocar ou remover.
+* Tratamento de erros (`CameraFailure`) e cancelamento da captura.
+* Testes automatizados da integração da foto.
+
+### Pendente
+
+* Integração e confirmação da localização GPS.
+* Envio e armazenamento das ocorrências.
+
+---
+
 ## [0.17.0] - 2026-11-30
 
 Detecção de relatos duplicados (#28).
@@ -137,15 +156,10 @@ Primeira etapa da interface de relato de fumaça (#12).
 * Indicação das funcionalidades ainda em desenvolvimento.
 * Ajustes de responsividade para dispositivos móveis.
 * Testes automatizados da interface.
-* Captura de foto pela câmera e seleção pela galeria com `image_picker`.
-* Integração com `prepararFotoProvider` (#27).
-* Pré-visualização da foto tratada, com opção de trocar ou remover.
-* Tratamento de erros e cancelamento da captura.
-* Testes automatizados da integração da foto.
 
 ### Pendente
 
-* Integração e confirmação da localização GPS.
+* Integração real com câmera e GPS.
 * Envio e armazenamento das ocorrências.
 
 Primeira etapa da tela de notificações e alertas (#14).

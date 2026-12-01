@@ -4,9 +4,11 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:image/image.dart' as img;
 import 'package:queimada_zero/core/error/failures.dart';
 import 'package:queimada_zero/core/result.dart';
+import 'package:queimada_zero/core/router/rotas.dart';
 import 'package:queimada_zero/core/theme/app_theme.dart';
 import 'package:queimada_zero/features/denuncia/data/datasources/camera_datasource.dart';
 import 'package:queimada_zero/features/denuncia/domain/entities/foto.dart';
@@ -14,6 +16,12 @@ import 'package:queimada_zero/features/denuncia/domain/entities/origem_foto.dart
 import 'package:queimada_zero/features/denuncia/domain/repositories/foto_repository.dart';
 import 'package:queimada_zero/features/denuncia/presentation/pages/relatar_page.dart';
 import 'package:queimada_zero/features/denuncia/presentation/providers/denuncia_providers.dart';
+import 'package:queimada_zero/features/denuncia/presentation/providers/fila_relatos_providers.dart';
+import 'package:queimada_zero/features/localizacao/domain/entities/posicao.dart';
+import 'package:queimada_zero/features/localizacao/presentation/providers/localizacao_providers.dart';
+
+import '../../localizacao/fakes.dart';
+import '../fakes.dart';
 
 class _FotoRepositoryFake implements FotoRepository {
   _FotoRepositoryFake(this.resultado);
@@ -42,7 +50,18 @@ Future<void> _abrir(
   WidgetTester tester, {
   Future<Uint8List?> Function(OrigemFoto)? capturar,
   FotoRepository? repositorio,
+  Posicao? posicao,
+  FilaEmMemoria? fila,
 }) async {
+  final router = GoRouter(
+    routes: [
+      GoRoute(path: '/', builder: (_, _) => const RelatarPage()),
+      GoRoute(
+        path: Rotas.relatos,
+        builder: (_, _) => const Scaffold(body: Text('Tela de relatos')),
+      ),
+    ],
+  );
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
@@ -51,8 +70,14 @@ Future<void> _abrir(
         ),
         if (repositorio != null)
           fotoRepositoryProvider.overrideWithValue(repositorio),
+        posicaoProvider.overrideWith((ref) => Stream.value(posicao)),
+        filaRelatosLocalDataSourceProvider.overrideWithValue(
+          fila ?? FilaEmMemoria(),
+        ),
+        enviosLocalDataSourceProvider.overrideWithValue(EnviosEmMemoria()),
+        conexaoProvider.overrideWith((ref) => Stream.value(false)),
       ],
-      child: MaterialApp(theme: AppTheme.claro, home: const RelatarPage()),
+      child: MaterialApp.router(theme: AppTheme.claro, routerConfig: router),
     ),
   );
   await tester.pumpAndSettle();
@@ -79,8 +104,8 @@ void main() {
     expect(find.text('3. Descrição (opcional)'), findsOneWidget);
   });
 
-  testWidgets('habilita a foto mas mantém o envio desativado', (tester) async {
-    await _abrir(tester);
+  testWidgets('sem foto, o envio fica desativado', (tester) async {
+    await _abrir(tester, posicao: posicaoDeTeste);
 
     final botaoFoto = tester.widget<OutlinedButton>(
       _botaoComTexto<OutlinedButton>('Tirar foto'),
@@ -89,7 +114,7 @@ void main() {
       _botaoComTexto<OutlinedButton>('Escolher da galeria'),
     );
     final botaoEnviar = tester.widget<FilledButton>(
-      _botaoComTexto<FilledButton>('Enviar relato (em breve)'),
+      _botaoComTexto<FilledButton>('Enviar relato'),
     );
     expect(botaoFoto.onPressed, isNotNull);
     expect(botaoGaleria.onPressed, isNotNull);
@@ -200,5 +225,57 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(tester.takeException(), isNull);
+  });
+
+  group('envio pela fila (#29)', () {
+    Future<void> abrirComFoto(
+      WidgetTester tester, {
+      Posicao? posicao,
+      FilaEmMemoria? fila,
+    }) async {
+      final tratada = img.encodeJpg(img.Image(width: 2, height: 2));
+      await _abrir(
+        tester,
+        capturar: (_) async => Uint8List.fromList([1]),
+        repositorio: _FotoRepositoryFake(
+          Success(Foto(bytes: tratada, largura: 2, altura: 2)),
+        ),
+        posicao: posicao,
+        fila: fila,
+      );
+      await _tocar(tester, 'Tirar foto');
+    }
+
+    testWidgets('sem localização, pede para ativar e não envia', (
+      tester,
+    ) async {
+      await abrirComFoto(tester);
+
+      expect(find.text('Ativar localização'), findsOneWidget);
+      final botao = tester.widget<FilledButton>(
+        _botaoComTexto<FilledButton>('Enviar relato'),
+      );
+      expect(botao.onPressed, isNull);
+    });
+
+    testWidgets('com foto e localização, guarda o relato na fila', (
+      tester,
+    ) async {
+      final fila = FilaEmMemoria();
+      await abrirComFoto(tester, posicao: posicaoDeTeste, fila: fila);
+      expect(find.text('Sua localização atual'), findsOneWidget);
+
+      await tester.ensureVisible(find.byType(TextField));
+      await tester.enterText(find.byType(TextField), 'Fumaça na encosta');
+      await _tocar(tester, 'Enviar relato');
+
+      expect(fila.fila.single.descricao, 'Fumaça na encosta');
+      expect(fila.fila.single.latitude, posicaoDeTeste.latitude);
+      expect(find.text('Tela de relatos'), findsOneWidget);
+      expect(
+        find.text('Relato salvo. Ele será enviado assim que houver internet.'),
+        findsOneWidget,
+      );
+    });
   });
 }

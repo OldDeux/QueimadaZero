@@ -137,10 +137,15 @@ Primeira etapa da interface de relato de fumaça (#12).
 * Indicação das funcionalidades ainda em desenvolvimento.
 * Ajustes de responsividade para dispositivos móveis.
 * Testes automatizados da interface.
+* Captura de foto pela câmera e seleção pela galeria com `image_picker`.
+* Integração com `prepararFotoProvider` (#27).
+* Pré-visualização da foto tratada, com opção de trocar ou remover.
+* Tratamento de erros e cancelamento da captura.
+* Testes automatizados da integração da foto.
 
 ### Pendente
 
-* Integração real com câmera e GPS.
+* Integração e confirmação da localização GPS.
 * Envio e armazenamento das ocorrências.
 
 Primeira etapa da tela de notificações e alertas (#14).

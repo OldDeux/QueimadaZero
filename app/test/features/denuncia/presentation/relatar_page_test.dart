@@ -1,14 +1,62 @@
-import 'package:flutter/material.dart';
-import 'package:flutter_test/flutter_test.dart';
-import 'package:queimada_zero/core/theme/app_theme.dart';
-import 'package:queimada_zero/features/denuncia/presentation/pages/relatar_page.dart';
+import 'dart:async';
+import 'dart:typed_data';
 
-Future<void> _abrir(WidgetTester tester) async {
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:image/image.dart' as img;
+import 'package:image_picker/image_picker.dart';
+import 'package:queimada_zero/core/error/failures.dart';
+import 'package:queimada_zero/core/result.dart';
+import 'package:queimada_zero/core/theme/app_theme.dart';
+import 'package:queimada_zero/features/denuncia/domain/entities/foto.dart';
+import 'package:queimada_zero/features/denuncia/domain/repositories/foto_repository.dart';
+import 'package:queimada_zero/features/denuncia/presentation/pages/relatar_page.dart';
+import 'package:queimada_zero/features/denuncia/presentation/providers/captura_foto_provider.dart';
+import 'package:queimada_zero/features/denuncia/presentation/providers/denuncia_providers.dart';
+
+class _FotoRepositoryFake implements FotoRepository {
+  _FotoRepositoryFake(this.resultado);
+
+  final Result<Foto> resultado;
+  Uint8List? recebido;
+
+  @override
+  Future<Result<Foto>> preparar(Uint8List original) async {
+    recebido = original;
+    return resultado;
+  }
+}
+
+Future<void> _abrir(
+  WidgetTester tester, {
+  Future<Uint8List?> Function(ImageSource)? capturar,
+  FotoRepository? repositorio,
+}) async {
   await tester.pumpWidget(
-    MaterialApp(theme: AppTheme.claro, home: const RelatarPage()),
+    ProviderScope(
+      overrides: [
+        capturarFotoProvider.overrideWithValue(capturar ?? ((_) async => null)),
+        if (repositorio != null)
+          fotoRepositoryProvider.overrideWithValue(repositorio),
+      ],
+      child: MaterialApp(theme: AppTheme.claro, home: const RelatarPage()),
+    ),
   );
   await tester.pumpAndSettle();
 }
+
+Future<void> _tocar(WidgetTester tester, String texto) async {
+  final botao = find.text(texto);
+  await tester.ensureVisible(botao);
+  await tester.tap(botao);
+  await tester.pumpAndSettle();
+}
+
+Finder _botaoComTexto<T extends Widget>(String texto) => find.ancestor(
+  of: find.text(texto),
+  matching: find.byWidgetPredicate((widget) => widget is T),
+);
 
 void main() {
   testWidgets('mostra as etapas do relato de fumaça', (tester) async {
@@ -19,22 +67,104 @@ void main() {
     expect(find.text('3. Descrição (opcional)'), findsOneWidget);
   });
 
-  testWidgets('não permite tirar foto nem enviar antes da integração', (
-    tester,
-  ) async {
+  testWidgets('habilita a foto mas mantém o envio desativado', (tester) async {
     await _abrir(tester);
 
-    expect(find.text('Adicionar foto (em breve)'), findsOneWidget);
-    expect(find.text('Enviar relato (em breve)'), findsOneWidget);
-
     final botaoFoto = tester.widget<OutlinedButton>(
-      find.byWidgetPredicate((widget) => widget is OutlinedButton),
+      _botaoComTexto<OutlinedButton>('Tirar foto'),
+    );
+    final botaoGaleria = tester.widget<OutlinedButton>(
+      _botaoComTexto<OutlinedButton>('Escolher da galeria'),
     );
     final botaoEnviar = tester.widget<FilledButton>(
-      find.byWidgetPredicate((widget) => widget is FilledButton),
+      _botaoComTexto<FilledButton>('Enviar relato (em breve)'),
     );
-    expect(botaoFoto.onPressed, isNull);
+    expect(botaoFoto.onPressed, isNotNull);
+    expect(botaoGaleria.onPressed, isNotNull);
     expect(botaoEnviar.onPressed, isNull);
+  });
+
+  testWidgets('mostra a foto tratada e permite removê-la', (tester) async {
+    final original = Uint8List.fromList([1, 2, 3]);
+    final tratada = img.encodeJpg(img.Image(width: 2, height: 2));
+    final repositorio = _FotoRepositoryFake(
+      Success(Foto(bytes: tratada, largura: 2, altura: 2)),
+    );
+    ImageSource? origemUsada;
+    await _abrir(
+      tester,
+      repositorio: repositorio,
+      capturar: (origem) async {
+        origemUsada = origem;
+        return original;
+      },
+    );
+
+    await _tocar(tester, 'Tirar foto');
+    expect(origemUsada, ImageSource.camera);
+    expect(repositorio.recebido, same(original));
+    final imagem = tester.widget<Image>(find.byType(Image));
+    expect((imagem.image as MemoryImage).bytes, same(tratada));
+    expect(find.text('Tirar outra foto'), findsOneWidget);
+
+    await _tocar(tester, 'Remover foto');
+    expect(find.byType(Image), findsNothing);
+    expect(find.text('Nenhuma foto adicionada'), findsOneWidget);
+  });
+
+  testWidgets('cancelar a galeria não gera erro nem foto', (tester) async {
+    ImageSource? origemUsada;
+    await _abrir(
+      tester,
+      capturar: (origem) async {
+        origemUsada = origem;
+        return null;
+      },
+    );
+
+    await _tocar(tester, 'Escolher da galeria');
+    expect(origemUsada, ImageSource.gallery);
+    expect(find.text('Nenhuma foto adicionada'), findsOneWidget);
+    expect(find.text('Remover foto'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('mostra a falha do tratamento da foto', (tester) async {
+    await _abrir(
+      tester,
+      capturar: (_) async => Uint8List.fromList([1]),
+      repositorio: _FotoRepositoryFake(const Failed(ImagemFailure())),
+    );
+
+    await _tocar(tester, 'Tirar foto');
+    expect(find.text(const ImagemFailure().message), findsOneWidget);
+    expect(find.byType(Image), findsNothing);
+  });
+
+  testWidgets('trata falha de acesso à câmera', (tester) async {
+    await _abrir(tester, capturar: (_) async => throw Exception('câmera'));
+
+    await _tocar(tester, 'Tirar foto');
+    expect(
+      find.text('Não foi possível adicionar a foto. Tente novamente.'),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('impede outra captura enquanto aguarda a foto', (tester) async {
+    final captura = Completer<Uint8List?>();
+    await _abrir(tester, capturar: (_) => captura.future);
+    final botao = _botaoComTexto<OutlinedButton>('Tirar foto');
+    await tester.ensureVisible(botao);
+    await tester.tap(botao);
+    await tester.pump();
+
+    expect(tester.widget<OutlinedButton>(botao).onPressed, isNull);
+    expect(find.byType(LinearProgressIndicator), findsOneWidget);
+    captura.complete(null);
+    await tester.pumpAndSettle();
+    expect(tester.widget<OutlinedButton>(botao).onPressed, isNotNull);
   });
 
   testWidgets('permite preencher a descrição opcional localmente', (

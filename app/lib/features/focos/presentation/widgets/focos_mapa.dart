@@ -5,18 +5,16 @@ import 'package:flutter_map_marker_cluster/flutter_map_marker_cluster.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
 
+import '../../../../core/presentation/async_value_view.dart';
+import '../../../../core/presentation/formatacao.dart';
+import '../../../../core/theme/app_colors.dart';
 import '../../../localizacao/presentation/providers/localizacao_providers.dart';
+import '../../domain/entities/area_busca.dart';
+import '../../domain/entities/focos_ativos.dart';
 import '../../domain/entities/foco.dart';
+import '../../domain/entities/prioridade_foco.dart';
 import '../providers/focos_providers.dart';
-
-/// Cor de cada nível de risco.
-Color corDoRisco(NivelRisco risco) => switch (risco) {
-  NivelRisco.baixo => Colors.amber,
-  NivelRisco.moderado => Colors.orange,
-  NivelRisco.alto => Colors.deepOrange,
-  NivelRisco.critico => Colors.red.shade900,
-  NivelRisco.desconhecido => Colors.grey,
-};
+import 'focos_proximos.dart';
 
 /// Peso do foco no mapa de calor: quanto maior o risco, mais intenso.
 double pesoDoRisco(NivelRisco risco) => switch (risco) {
@@ -27,118 +25,238 @@ double pesoDoRisco(NivelRisco risco) => switch (risco) {
   NivelRisco.desconhecido => 0.2,
 };
 
-/// Mapa com mapa de calor e marcadores agrupados dos focos ativos.
+/// Endereço dos mapas do OpenStreetMap. A política de uso pede o crédito na
+/// tela e a identificação do app ([userAgentPackageName]).
+const urlMapaBase = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+const userAgentPackageName = 'com.example.queimada_zero';
+
+/// Fonte dos quadrinhos do mapa. Nos testes, troque por uma que não acessa
+/// a rede.
+final tileProviderProvider = Provider<TileProvider>(
+  (ref) => NetworkTileProvider(),
+);
+
+/// Mapa dos focos ativos (#11): mapa de calor e marcadores agrupados,
+/// coloridos pela prioridade (#23).
+///
+/// Usa os mesmos estados da lista ([FocosProximos]): carregando, erro,
+/// focos salvos e localização desligada.
 class FocosMapa extends ConsumerWidget {
   const FocosMapa({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final focosAsync = ref.watch(focosAtivosProvider);
+    return AsyncValueView(
+      value: ref.watch(focosAtivosProvider),
+      onRetry: () => ref.invalidate(focosAtivosProvider),
+      data: (ativos) =>
+          ativos == null ? const SemLocalizacaoFocos() : _Mapa(ativos: ativos),
+    );
+  }
+}
+
+class _Mapa extends ConsumerWidget {
+  const _Mapa({required this.ativos});
+
+  final FocosAtivos ativos;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
     final posicao = ref.watch(posicaoProvider).value;
+    final area = ref.watch(areaBuscaProvider);
+    final centro = posicao != null
+        ? LatLng(posicao.latitude, posicao.longitude)
+        : LatLng(area?.latitude ?? 0, area?.longitude ?? 0);
+    final itens = ref.watch(priorizarFocosProvider)(ativos);
+    final raio = (area?.raioKm ?? AreaBusca.raioPadraoKm).round();
 
-    return focosAsync.when(
-      loading: () => const Center(child: CircularProgressIndicator()),
-      error: (e, _) => Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Text('Não foi possível carregar os focos.'),
-            TextButton(
-              onPressed: () => ref.invalidate(focosAtivosProvider),
-              child: const Text('Tentar novamente'),
+    return Stack(
+      children: [
+        FlutterMap(
+          options: MapOptions(
+            initialCenter: centro,
+            initialZoom: 9.5,
+            interactionOptions: const InteractionOptions(
+              flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
             ),
-          ],
-        ),
-      ),
-      data: (ativos) {
-        if (ativos == null || posicao == null) {
-          return const Center(
-            child: Text('Ative a localização para ver os focos.'),
-          );
-        }
-        final focos = ativos.focos;
-        final centro = LatLng(posicao.latitude, posicao.longitude);
-
-        return FlutterMap(
-          options: MapOptions(initialCenter: centro, initialZoom: 9),
+          ),
           children: [
             TileLayer(
-              urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-              userAgentPackageName: 'queimada_zero',
+              urlTemplate: urlMapaBase,
+              userAgentPackageName: userAgentPackageName,
+              tileProvider: ref.watch(tileProviderProvider),
             ),
-            if (focos.isNotEmpty)
+            if (itens.isNotEmpty)
               HeatMapLayer(
                 heatMapDataSource: InMemoryHeatMapDataSource(
                   data: [
-                    for (final f in focos)
+                    for (final item in itens)
                       WeightedLatLng(
-                        LatLng(f.latitude, f.longitude),
-                        pesoDoRisco(f.risco),
+                        LatLng(item.foco.latitude, item.foco.longitude),
+                        pesoDoRisco(item.foco.risco),
                       ),
                   ],
                 ),
                 heatMapOptions: HeatMapOptions(
-                  gradient: {
-                    0.25: Colors.orange,
-                    0.6: Colors.deepOrange,
-                    1.0: Colors.red,
-                  },
+                  gradient: _gradienteMapaDeCalor,
                   minOpacity: 0.2,
                 ),
               ),
             MarkerClusterLayerWidget(
               options: MarkerClusterLayerOptions(
                 maxClusterRadius: 45,
-                size: const Size(40, 40),
+                size: const Size(44, 44),
                 markers: [
-                  for (final f in focos)
+                  for (final item in itens)
                     Marker(
-                      point: LatLng(f.latitude, f.longitude),
-                      width: 36,
-                      height: 36,
-                      child: GestureDetector(
-                        onTap: () => _mostrarDetalhes(context, f),
-                        child: Icon(
-                          Icons.local_fire_department,
-                          color: corDoRisco(f.risco),
-                          size: 32,
-                        ),
-                      ),
+                      point: LatLng(item.foco.latitude, item.foco.longitude),
+                      width: 48,
+                      height: 48,
+                      child: _MarcadorFoco(item: item),
                     ),
                 ],
-                builder: (context, markers) => CircleAvatar(
-                  backgroundColor: Colors.deepOrange,
+                builder: (context, markers) => Container(
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: AppColors.laranjaEscuro,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: AppColors.branco, width: 2),
+                  ),
                   child: Text(
                     '${markers.length}',
-                    style: const TextStyle(color: Colors.white),
+                    style: const TextStyle(
+                      color: AppColors.branco,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ),
               ),
             ),
-            MarkerLayer(
-              markers: [
-                Marker(
-                  point: centro,
-                  width: 20,
-                  height: 20,
-                  child: const Icon(Icons.my_location, color: Colors.blue),
-                ),
-              ],
-            ),
+            if (posicao != null)
+              MarkerLayer(
+                markers: [
+                  Marker(
+                    point: centro,
+                    width: 24,
+                    height: 24,
+                    child: const Icon(
+                      Icons.my_location,
+                      color: AppColors.preto,
+                      semanticLabel: 'Você está aqui',
+                    ),
+                  ),
+                ],
+              ),
+            const _CreditoMapa(),
           ],
-        );
-      },
+        ),
+        Positioned(
+          top: 12,
+          left: 12,
+          right: 12,
+          child: Material(
+            color: AppColors.fundo,
+            elevation: 2,
+            borderRadius: BorderRadius.circular(12),
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SituacaoFocos(focos: ativos),
+                  if (itens.isEmpty) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      'Nenhum foco de queimada num raio de $raio km nas '
+                      'últimas 24 horas.',
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
+}
 
-  void _mostrarDetalhes(BuildContext context, Foco f) {
-    showModalBottomSheet<void>(
-      context: context,
-      builder: (_) => ListTile(
-        leading: Icon(Icons.local_fire_department, color: corDoRisco(f.risco)),
-        title: Text(f.local ?? 'Foco de queimada'),
-        subtitle: Text('Risco: ${f.risco.rotulo}'),
+/// Crédito exigido pela política de uso do OpenStreetMap.
+class _CreditoMapa extends StatelessWidget {
+  const _CreditoMapa();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Align(
+      alignment: Alignment.bottomRight,
+      child: ColoredBox(
+        color: Color(0xCCFFFFFF),
+        child: Padding(
+          padding: EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+          child: Text(
+            '© OpenStreetMap contributors',
+            style: TextStyle(fontSize: 12, color: AppColors.preto),
+          ),
+        ),
       ),
     );
   }
+}
+
+/// O mapa de calor usa o gradiente obrigatório da paleta.
+final _gradienteMapaDeCalor = {
+  for (final (i, cor) in AppColors.mapaDeCalor.indexed)
+    (i + 1) / AppColors.mapaDeCalor.length: MaterialColor(cor.toARGB32(), {
+      500: cor,
+    }),
+};
+
+class _MarcadorFoco extends StatelessWidget {
+  const _MarcadorFoco({required this.item});
+
+  final FocoPriorizado item;
+
+  @override
+  Widget build(BuildContext context) {
+    final nivel = item.prioridade.nivel;
+    return Semantics(
+      button: true,
+      label:
+          'Foco em ${item.foco.local ?? 'município não informado'}, '
+          'prioridade ${nivel.rotulo.toLowerCase()}',
+      excludeSemantics: true,
+      child: GestureDetector(
+        onTap: () => _mostrarDetalhes(context, item),
+        child: Icon(
+          Icons.local_fire_department,
+          // A prioridade baixa usa cinza, que aparece sobre o mapa claro.
+          color: nivel == NivelPrioridade.baixa
+              ? AppColors.cinza
+              : corDaPrioridade(nivel),
+          size: 36,
+          shadows: const [Shadow(color: AppColors.branco, blurRadius: 4)],
+        ),
+      ),
+    );
+  }
+}
+
+void _mostrarDetalhes(BuildContext context, FocoPriorizado item) {
+  final Foco foco = item.foco;
+  showModalBottomSheet<void>(
+    context: context,
+    builder: (_) => SafeArea(
+      child: ListTile(
+        contentPadding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+        title: Text(foco.local ?? 'Município não informado'),
+        subtitle: Text(
+          '${Formatacao.distancia(item.distanciaKm)} · '
+          'risco ${foco.risco.rotulo.toLowerCase()}\n'
+          'Detectado ${Formatacao.dia(foco.detectadoEm).toLowerCase()}',
+        ),
+        isThreeLine: true,
+        trailing: SeloPrioridade(nivel: item.prioridade.nivel),
+      ),
+    ),
+  );
 }

@@ -41,6 +41,7 @@ dependencies:
   http: ^1.6.0
   image: ^4.13.1
   crypto: ^3.0.8
+  image_picker: ^1.2.4
   flutter_map: ^7.0.2
   latlong2: ^0.9.1
   flutter_map_marker_cluster: ^1.4.0

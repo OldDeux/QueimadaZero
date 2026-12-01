@@ -41,7 +41,8 @@ class ListarFocosAtivos implements UseCase<FocosAtivos, AreaBusca> {
   ///
   /// O foco agrupado fica com o id e a posição da primeira detecção, para o
   /// id não mudar quando chegam detecções novas do mesmo fogo. Fica também
-  /// com a hora da detecção mais recente e com o maior risco.
+  /// com a hora da detecção mais recente, com o maior risco e com a
+  /// ocupação mais habitada entre as detecções.
   static List<Foco> agrupar(List<Foco> deteccoes) {
     final ordenadas = [...deteccoes]
       ..sort((a, b) => a.detectadoEm.compareTo(b.detectadoEm));
@@ -73,6 +74,9 @@ class ListarFocosAtivos implements UseCase<FocosAtivos, AreaBusca> {
           .reduce((a, b) => a.index >= b.index ? a : b),
       detectadoEm: grupo.last.detectadoEm,
       local: grupo.map((f) => f.local).nonNulls.firstOrNull,
+      ocupacao: grupo
+          .map((f) => f.ocupacao)
+          .reduce((a, b) => a.index >= b.index ? a : b),
     );
   }
 }

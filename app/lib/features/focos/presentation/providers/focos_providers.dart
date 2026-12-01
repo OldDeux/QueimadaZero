@@ -10,8 +10,10 @@ import '../../data/datasources/focos_remote_datasource.dart';
 import '../../data/repositories/focos_demonstracao_repository.dart';
 import '../../data/repositories/focos_repository_impl.dart';
 import '../../domain/entities/area_busca.dart';
+import '../../domain/entities/foco.dart';
 import '../../domain/entities/focos_ativos.dart';
 import '../../domain/repositories/focos_repository.dart';
+import '../../domain/usecases/classificar_prioridade.dart';
 import '../../domain/usecases/listar_focos_ativos.dart';
 
 // Injeção de dependências: fontes -> repositório -> caso de uso.
@@ -80,3 +82,28 @@ final focosAtivosProvider = FutureProvider<FocosAtivos?>((ref) async {
   final resultado = await ref.watch(listarFocosAtivosProvider)(area);
   return resultado.getOrThrow();
 });
+
+// Prioridade dos focos (#23).
+
+/// Índice US AQI onde a pessoa está, usado na prioridade dos focos.
+///
+/// Fica `null` até a home com a qualidade do ar (#10) entrar na `main`.
+/// Depois, basta devolver aqui o índice do provider da qualidade do ar.
+final indiceQualidadeArProvider = Provider<int?>((ref) => null);
+
+/// Quantos relatos de fumaça foram agrupados com cada foco, pelo id do foco.
+///
+/// Fica `null` até o agrupamento de ocorrências (#24) existir.
+final denunciasPorFocoProvider = Provider<Map<String, int>?>((ref) => null);
+
+/// Monta o [ContextoPrioridade] de um foco com os dados disponíveis agora.
+final contextoPrioridadeProvider =
+    Provider<ContextoPrioridade Function(Foco foco, double distanciaKm)>((ref) {
+      final indice = ref.watch(indiceQualidadeArProvider);
+      final denuncias = ref.watch(denunciasPorFocoProvider);
+      return (foco, distanciaKm) => ContextoPrioridade(
+        distanciaKm: distanciaKm,
+        indiceQualidadeAr: indice,
+        denuncias: denuncias == null ? null : denuncias[foco.id] ?? 0,
+      );
+    });

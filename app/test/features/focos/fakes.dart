@@ -17,6 +17,7 @@ Foco focoDeTeste({
   Duration idade = const Duration(hours: 1),
   NivelRisco risco = NivelRisco.alto,
   String? local = 'Salvador, BA',
+  OcupacaoSolo ocupacao = OcupacaoSolo.desconhecida,
 }) {
   return Foco(
     id: id,
@@ -25,6 +26,7 @@ Foco focoDeTeste({
     risco: risco,
     detectadoEm: agoraDeTeste.subtract(idade),
     local: local,
+    ocupacao: ocupacao,
   );
 }
 
@@ -37,6 +39,7 @@ Map<String, dynamic> featureInpe({
   Object? risco = 0.86,
   String municipio = 'LAURO DE FREITAS',
   String estado = 'BAHIA',
+  Object? vegetacao = 'Agricultura e diversos',
 }) {
   return {
     'type': 'Feature',
@@ -53,6 +56,7 @@ Map<String, dynamic> featureInpe({
       'municipio': municipio,
       'estado': estado,
       'risco_fogo': risco,
+      'vegetacao': vegetacao,
     },
   };
 }

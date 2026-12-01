@@ -4,6 +4,44 @@ Registro das alterações realizadas no projeto **QueimadaZero**.
 
 O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [0.19.0] - 2026-12-01
+
+Foto no relato de fumaça (#12).
+
+### Adicionado
+
+* Captura de foto pela câmera e seleção pela galeria com `image_picker`, limitada a 1600 px já na captura.
+* Caso de uso `CapturarFoto`, que tira a foto e já a prepara com o `PrepararFoto` (#27), com `CameraDataSource` e `CameraRepository` nas camadas de dados e domínio.
+* Pré-visualização da foto tratada, com opção de trocar ou remover.
+* Tratamento de erros (`CameraFailure`) e cancelamento da captura.
+* Testes automatizados da integração da foto.
+
+### Pendente
+
+* Integração e confirmação da localização GPS.
+* Envio e armazenamento das ocorrências.
+
+---
+
+## [0.18.0] - 2026-12-01
+
+Classificação automática da prioridade dos focos (#23).
+
+### Adicionado
+
+* Caso de uso `ClassificarPrioridade`, que classifica cada foco em prioridade alta, média ou baixa pela distância da pessoa, pela ocupação do lugar, pela qualidade do ar, pelos relatos de fumaça e pelo risco do INPE. Os fatores sem fonte saem da conta. A fórmula e os pesos estão em `docs/prioridade-focos.md`.
+* Ocupação do solo de cada foco (área urbana, lavoura ou pasto, vegetação nativa), lida do campo `vegetacao` do INPE.
+* Selo "Prioridade" na lista de focos e no alerta de proximidade.
+* `indiceQualidadeArProvider` e `denunciasPorFocoProvider`, que ficam `null` até a qualidade do ar (#10) e o agrupamento de ocorrências (#24) existirem.
+* 15 testes: nota de cada fator, níveis, fator sem fonte, leitura da vegetação do INPE, cache antigo, ordem dos alertas e da lista.
+
+### Alterado
+
+* A lista de focos vem do mais importante para o menos importante, e não mais do mais perto.
+* Com vários focos novos de uma vez, o alerta que abre é o do foco mais importante.
+
+---
+
 ## [0.17.0] - 2026-11-30
 
 Detecção de relatos duplicados (#28).

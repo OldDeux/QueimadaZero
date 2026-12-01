@@ -11,6 +11,8 @@ import '../../../localizacao/presentation/providers/localizacao_providers.dart';
 import '../../domain/entities/area_busca.dart';
 import '../../domain/entities/foco.dart';
 import '../../domain/entities/focos_ativos.dart';
+import '../../domain/entities/prioridade_foco.dart';
+import '../../domain/usecases/classificar_prioridade.dart';
 import '../providers/focos_providers.dart';
 
 /// Lista dos focos ativos perto da pessoa, com a fonte e a hora da
@@ -48,8 +50,31 @@ class _Lista extends ConsumerWidget {
       foco.latitude,
       foco.longitude,
     );
-    final ordenados = [...focos.focos]
-      ..sort((a, b) => distancia(a).compareTo(distancia(b)));
+    final contexto = ref.watch(contextoPrioridadeProvider);
+    final itens =
+        [
+            for (final foco in focos.focos)
+              (foco: foco, distanciaKm: distancia(foco)),
+          ].map((item) {
+            final prioridade = ClassificarPrioridade.classificar(
+              item.foco,
+              contexto(item.foco, item.distanciaKm),
+            );
+            return (
+              foco: item.foco,
+              distanciaKm: item.distanciaKm,
+              prioridade: prioridade,
+            );
+          }).toList()
+          // Os mais importantes primeiro; no empate, o mais perto.
+          ..sort((a, b) {
+            final porPrioridade = b.prioridade.pontuacao.compareTo(
+              a.prioridade.pontuacao,
+            );
+            return porPrioridade != 0
+                ? porPrioridade
+                : a.distanciaKm.compareTo(b.distanciaKm);
+          });
     final raio = (area?.raioKm ?? AreaBusca.raioPadraoKm).round();
 
     return ListView(
@@ -60,15 +85,19 @@ class _Lista extends ConsumerWidget {
           child: Text('Focos perto de você', style: tema.textTheme.titleLarge),
         ),
         const SizedBox(height: 4),
-        Text('Raio de $raio km, nas últimas 24 horas'),
+        Text('Raio de $raio km, nas últimas 24 horas, por prioridade'),
         const SizedBox(height: 12),
         SituacaoFocos(focos: focos),
         const SizedBox(height: 8),
-        if (ordenados.isEmpty)
+        if (itens.isEmpty)
           _Vazio(raio: raio)
         else
-          for (final foco in ordenados)
-            _ItemFoco(foco: foco, distanciaKm: distancia(foco)),
+          for (final item in itens)
+            _ItemFoco(
+              foco: item.foco,
+              distanciaKm: item.distanciaKm,
+              prioridade: item.prioridade.nivel,
+            ),
       ],
     );
   }
@@ -113,10 +142,15 @@ class SituacaoFocos extends StatelessWidget {
 }
 
 class _ItemFoco extends StatelessWidget {
-  const _ItemFoco({required this.foco, required this.distanciaKm});
+  const _ItemFoco({
+    required this.foco,
+    required this.distanciaKm,
+    required this.prioridade,
+  });
 
   final Foco foco;
   final double distanciaKm;
+  final NivelPrioridade prioridade;
 
   @override
   Widget build(BuildContext context) {
@@ -137,6 +171,52 @@ class _ItemFoco extends StatelessWidget {
           'Detectado ${Formatacao.dia(foco.detectadoEm).toLowerCase()}',
         ),
         isThreeLine: true,
+        trailing: SeloPrioridade(nivel: prioridade),
+      ),
+    );
+  }
+}
+
+/// Selo com o nível de prioridade do foco, escrito e com cor.
+class SeloPrioridade extends StatelessWidget {
+  const SeloPrioridade({super.key, required this.nivel});
+
+  final NivelPrioridade nivel;
+
+  @override
+  Widget build(BuildContext context) {
+    final (fundo, texto) = switch (nivel) {
+      NivelPrioridade.alta => (AppColors.vermelho, AppColors.branco),
+      NivelPrioridade.media => (AppColors.laranjaEscuro, AppColors.branco),
+      NivelPrioridade.baixa => (const Color(0xFFEDEDED), AppColors.preto),
+    };
+    return Semantics(
+      label: 'Prioridade ${nivel.rotulo.toLowerCase()}',
+      excludeSemantics: true,
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          const Text(
+            'Prioridade',
+            style: TextStyle(color: AppColors.cinza, fontSize: 12),
+          ),
+          const SizedBox(height: 2),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
+            decoration: BoxDecoration(
+              color: fundo,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Text(
+              nivel.rotulo,
+              style: TextStyle(
+                color: texto,
+                fontSize: 14,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

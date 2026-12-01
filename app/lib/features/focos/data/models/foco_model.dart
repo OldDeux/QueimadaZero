@@ -26,7 +26,25 @@ abstract final class FocoModel {
       risco: riscoDoInpe(propriedades['risco_fogo']),
       detectadoEm: DateTime.parse(dataHora),
       local: localDoInpe(propriedades['municipio'], propriedades['estado']),
+      ocupacao: ocupacaoDoInpe(propriedades['vegetacao']),
     );
+  }
+
+  /// Converte a classe de vegetação do INPE em [OcupacaoSolo].
+  ///
+  /// O INPE junta as áreas urbanas com corpos d'água, solo exposto e
+  /// mineração numa classe só. Como fogo em água não existe, um foco nessa
+  /// classe é tratado como área urbana ou construída.
+  static OcupacaoSolo ocupacaoDoInpe(Object? vegetacao) {
+    if (vegetacao is! String || vegetacao.trim().isEmpty) {
+      return OcupacaoSolo.desconhecida;
+    }
+    final classe = vegetacao.toLowerCase();
+    if (classe.contains('urbana')) return OcupacaoSolo.urbana;
+    if (classe.contains('agricultura') || classe.contains('pastage')) {
+      return OcupacaoSolo.rural;
+    }
+    return OcupacaoSolo.vegetacaoNativa;
   }
 
   /// Converte o risco de fogo do INPE, de 0 a 1, usando as faixas do
@@ -102,6 +120,7 @@ abstract final class FocoModel {
     'risco': foco.risco.name,
     'detectadoEm': foco.detectadoEm.toIso8601String(),
     'local': foco.local,
+    'ocupacao': foco.ocupacao.name,
   };
 
   static Foco fromJson(Map<String, dynamic> json) => Foco(
@@ -111,5 +130,9 @@ abstract final class FocoModel {
     risco: NivelRisco.values.byName(json['risco'] as String),
     detectadoEm: DateTime.parse(json['detectadoEm'] as String),
     local: json['local'] as String?,
+    // O cache de antes da #23 não tem a ocupação.
+    ocupacao:
+        OcupacaoSolo.values.asNameMap()[json['ocupacao']] ??
+        OcupacaoSolo.desconhecida,
   );
 }

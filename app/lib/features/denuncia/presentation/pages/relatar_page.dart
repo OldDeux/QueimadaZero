@@ -1,10 +1,53 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/result.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../domain/entities/foto.dart';
+import '../../domain/entities/origem_foto.dart';
+import '../providers/denuncia_providers.dart';
 
-/// Primeira etapa do fluxo de relato, antes da integração com câmera e GPS.
-class RelatarPage extends StatelessWidget {
+/// Fluxo de relato com captura e tratamento da foto.
+class RelatarPage extends ConsumerStatefulWidget {
   const RelatarPage({super.key});
+
+  @override
+  ConsumerState<RelatarPage> createState() => _RelatarPageState();
+}
+
+class _RelatarPageState extends ConsumerState<RelatarPage> {
+  Foto? _foto;
+  bool _ocupado = false;
+  String? _erroFoto;
+
+  Future<void> _capturar(OrigemFoto origem) async {
+    if (_ocupado) return;
+    setState(() {
+      _ocupado = true;
+      _erroFoto = null;
+    });
+
+    final resultado = await ref.read(capturarFotoProvider)(origem);
+    if (!mounted) return;
+    setState(() {
+      _ocupado = false;
+      switch (resultado) {
+        case Success(:final value?):
+          _foto = value;
+        case Success():
+          break; // A pessoa cancelou: mantém a foto que já havia.
+        case Failed(:final failure):
+          _erroFoto = failure.message;
+      }
+    });
+  }
+
+  void _removerFoto() {
+    setState(() {
+      _foto = null;
+      _erroFoto = null;
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -46,7 +89,7 @@ class RelatarPage extends StatelessWidget {
                         SizedBox(width: 12),
                         Expanded(
                           child: Text(
-                            'Este formulário é uma prévia. Foto, GPS e envio ainda estão em desenvolvimento.',
+                            'Você já pode adicionar uma foto. O GPS e o envio ainda estão em desenvolvimento.',
                           ),
                         ),
                       ],
@@ -63,32 +106,74 @@ class RelatarPage extends StatelessWidget {
                           'A foto ajudará a identificar a fumaça ou a queimada.',
                         ),
                         const SizedBox(height: 12),
-                        Container(
-                          height: 116,
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFFFF3ED),
+                        if (_foto == null)
+                          Container(
+                            height: 116,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFFFF3ED),
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: const Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(
+                                  Icons.add_a_photo_outlined,
+                                  size: 32,
+                                  color: AppColors.laranjaEscuro,
+                                ),
+                                SizedBox(height: 8),
+                                Text('Nenhuma foto adicionada'),
+                              ],
+                            ),
+                          )
+                        else
+                          ClipRRect(
                             borderRadius: BorderRadius.circular(10),
+                            child: Image.memory(
+                              _foto!.bytes,
+                              height: 200,
+                              width: double.infinity,
+                              fit: BoxFit.contain,
+                              semanticLabel: 'Foto da ocorrência',
+                            ),
                           ),
-                          child: const Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(
-                                Icons.add_a_photo_outlined,
-                                size: 32,
-                                color: AppColors.laranjaEscuro,
-                              ),
-                              SizedBox(height: 8),
-                              Text('Nenhuma foto adicionada'),
-                            ],
+                        if (_ocupado) ...[
+                          const SizedBox(height: 12),
+                          const LinearProgressIndicator(),
+                          const SizedBox(height: 8),
+                          const Text('Aguardando ou preparando a foto...'),
+                        ],
+                        if (_erroFoto != null) ...[
+                          const SizedBox(height: 8),
+                          Text(
+                            _erroFoto!,
+                            style: TextStyle(color: tema.colorScheme.error),
                           ),
-                        ),
+                        ],
                         const SizedBox(height: 12),
                         OutlinedButton.icon(
-                          onPressed: null,
+                          onPressed: _ocupado
+                              ? null
+                              : () => _capturar(OrigemFoto.camera),
                           icon: const Icon(Icons.add_a_photo_outlined),
-                          label: const Text('Adicionar foto (em breve)'),
+                          label: Text(
+                            _foto == null ? 'Tirar foto' : 'Tirar outra foto',
+                          ),
                         ),
+                        OutlinedButton.icon(
+                          onPressed: _ocupado
+                              ? null
+                              : () => _capturar(OrigemFoto.galeria),
+                          icon: const Icon(Icons.photo_library_outlined),
+                          label: const Text('Escolher da galeria'),
+                        ),
+                        if (_foto != null)
+                          TextButton.icon(
+                            onPressed: _ocupado ? null : _removerFoto,
+                            icon: const Icon(Icons.delete_outline),
+                            label: const Text('Remover foto'),
+                          ),
                       ],
                     ),
                   ),

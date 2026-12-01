@@ -11,21 +11,21 @@ import '../providers/focos_providers.dart';
 
 /// Cor de cada nível de risco.
 Color corDoRisco(NivelRisco risco) => switch (risco) {
-      NivelRisco.baixo => Colors.amber,
-      NivelRisco.moderado => Colors.orange,
-      NivelRisco.alto => Colors.deepOrange,
-      NivelRisco.critico => Colors.red.shade900,
-      NivelRisco.desconhecido => Colors.grey,
-    };
+  NivelRisco.baixo => Colors.amber,
+  NivelRisco.moderado => Colors.orange,
+  NivelRisco.alto => Colors.deepOrange,
+  NivelRisco.critico => Colors.red.shade900,
+  NivelRisco.desconhecido => Colors.grey,
+};
 
 /// Peso do foco no mapa de calor: quanto maior o risco, mais intenso.
 double pesoDoRisco(NivelRisco risco) => switch (risco) {
-      NivelRisco.baixo => 0.3,
-      NivelRisco.moderado => 0.5,
-      NivelRisco.alto => 0.8,
-      NivelRisco.critico => 1.0,
-      NivelRisco.desconhecido => 0.2,
-    };
+  NivelRisco.baixo => 0.3,
+  NivelRisco.moderado => 0.5,
+  NivelRisco.alto => 0.8,
+  NivelRisco.critico => 1.0,
+  NivelRisco.desconhecido => 0.2,
+};
 
 /// Mapa com mapa de calor e marcadores agrupados dos focos ativos.
 class FocosMapa extends ConsumerWidget {

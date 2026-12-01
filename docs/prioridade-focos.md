@@ -41,7 +41,7 @@ pontuação = Σ (peso × nota) / Σ (peso dos fatores conhecidos)
 Um fator sem dado sai da conta, e o peso dele é dividido entre os outros. Contar como zero baixaria a prioridade de todos os focos só porque a fonte não existe. Hoje ficam de fora:
 
 * **Qualidade do ar:** o `indiceQualidadeArProvider` devolve `null` até a home com a qualidade do ar (#10) entrar na `main`. Depois, basta ele devolver o índice do provider da qualidade do ar.
-* **Relatos:** o `denunciasPorFocoProvider` devolve `null` até o agrupamento de ocorrências (#24) existir.
+* **Relatos:** o `denunciasPorFocoProvider` lê a contagem do agrupamento ([`agrupamento-relatos.md`](agrupamento-relatos.md)), mas devolve `null` enquanto não há fonte de relatos, o que só muda com o Firestore (#26).
 * **Ocupação ou risco desconhecidos:** quando o INPE não informa.
 
 ## Ocupação do solo

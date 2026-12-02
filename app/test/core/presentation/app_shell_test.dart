@@ -7,8 +7,6 @@ import 'package:queimada_zero/app.dart';
 import 'package:queimada_zero/core/theme/app_theme.dart';
 import 'package:queimada_zero/main.dart';
 
-import '../../features/usuario/fakes.dart';
-
 const _rotulos = ['Mapa', 'Meus relatos', 'Qualidade do ar', 'Orientações'];
 
 /// Carrega a Manrope de verdade: por padrão, os testes usam uma fonte
@@ -32,11 +30,7 @@ void main() {
     addTearDown(tester.view.reset);
 
     await tester.pumpWidget(
-      ProviderScope(
-        retry: semNovaTentativa,
-        overrides: [usuarioQueEntrou()],
-        child: const QueimadaZeroApp(),
-      ),
+      const ProviderScope(retry: semNovaTentativa, child: QueimadaZeroApp()),
     );
     await tester.pumpAndSettle();
 

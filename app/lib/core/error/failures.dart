@@ -64,9 +64,3 @@ final class LocalizacaoFailure extends Failure {
     super.message = 'Não foi possível obter sua localização.',
   ]);
 }
-
-/// O nome digitado para entrar no app não serve (#9). A mensagem diz o que
-/// corrigir.
-final class NomeInvalidoFailure extends Failure {
-  const NomeInvalidoFailure(super.message);
-}

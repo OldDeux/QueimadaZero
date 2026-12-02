@@ -4,15 +4,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:queimada_zero/app.dart';
 import 'package:queimada_zero/main.dart';
 
-import '../../features/usuario/fakes.dart';
-
 Future<void> _abrirApp(WidgetTester tester) async {
   await tester.pumpWidget(
-    ProviderScope(
-      retry: semNovaTentativa,
-      overrides: [usuarioQueEntrou()],
-      child: const QueimadaZeroApp(),
-    ),
+    const ProviderScope(retry: semNovaTentativa, child: QueimadaZeroApp()),
   );
   await tester.pumpAndSettle();
 }

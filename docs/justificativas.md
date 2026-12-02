@@ -58,7 +58,7 @@ A persona prioritária, a Ana Maria, precisa de três respostas: **tem risco per
 - **Menu fixo embaixo com 4 abas:** Mapa, Meus relatos, Qualidade do ar e Orientações. São as funções principais. O menu embaixo fica ao alcance do polegar, o que ajuda quem está usando com uma mão só.
 - **Botão "Estou vendo fumaça" grande, na tela inicial.** O relato precisa ser feito em poucos passos, então o botão ocupa a largura toda para ser fácil de achar e de tocar.
 - **Sino e configurações no topo.** O sino leva aos alertas, e o ícone de ajustes leva às configurações de localização e alertas.
-- **Entrada só com o nome.** No começo a ideia era não ter login, porque no estudo de caso vimos que, se o relato exigir cadastro, a pessoa desiste. Mas a professora pediu que o app tenha pelo menos o nome de quem usa, para ficar registrado. Então a primeira tela pede só o nome, sem senha e sem e-mail, e ele fica salvo no próprio celular. O relato continua anônimo: o nome nunca vai junto. Canais oficiais, como o app Guardiões da Amazônia e a Linha Verde do IBAMA, também aceitam denúncia de queimada sem identificação. Para trocar de nome, é só sair nas configurações e entrar de novo.
+- **Sem tela de login.** No estudo de caso vimos que, se o relato exigir cadastro, a pessoa desiste, e nenhum requisito pede conta de usuário. Os relatos ficam salvos no próprio celular. O lado ruim é que, se a pessoa trocar de aparelho, perde o histórico. Uma conta opcional poderia entrar numa versão futura. Canais oficiais, como o app Guardiões da Amazônia e a Linha Verde do IBAMA, também aceitam denúncia de queimada sem identificação.
 
 O fluxo principal ficou assim:
 

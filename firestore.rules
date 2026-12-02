@@ -1,0 +1,26 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /denuncias/{denunciaId} {
+      allow create: if request.auth != null
+        && request.auth.token.firebase.sign_in_provider == 'anonymous'
+        && denunciaValida(request.resource.data);
+    }
+
+    // Contrato provisório para validar a integração local com a issue #26.
+    function denunciaValida(dados) {
+      return dados.keys().hasAll(['hash', 'localizacao', 'registradaEm'])
+        && dados.keys().hasOnly(['hash', 'localizacao', 'registradaEm', 'descricao', 'foto'])
+        && dados.hash is string
+        && dados.hash.matches('^[0-9a-f]{64}$')
+        && dados.localizacao is latlng
+        && dados.registradaEm is timestamp
+        && (!('descricao' in dados) || dados.descricao is string)
+        && (!('foto' in dados) || fotoValida(dados.foto));
+    }
+
+    function fotoValida(foto) {
+      return foto is bytes && foto.size() > 0 && foto.size() <= 500 * 1024;
+    }
+  }
+}

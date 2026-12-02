@@ -189,6 +189,20 @@ O APK é gerado em `app/build/app/outputs/flutter-apk/app-debug.apk` na máquina
 
 Essa é uma compilação **de debug**, destinada a testes e demonstrações, não à publicação na Play Store. A instalação e a navegação entre as telas foram verificadas em um aparelho Android em 26/11/2026 (issue #35). Funcionalidades ainda marcadas como "Em construção" dependem das respectivas issues e de PRs que ainda não foram incorporados à `main`.
 
+### Firebase
+
+O Firebase Core é inicializado no Android e na Web. O Android usa `app/android/app/google-services.json`, e o Flutter usa `app/lib/firebase_options.dart`. Use as configurações de cliente do projeto da equipe e mantenha as credenciais administrativas fora do repositório.
+
+O projeto usa o plano Spark. As regras do Firestore permitem criar denúncias com uma sessão anônima e validam o formato do hash. O documento guarda os dados da denúncia sem o UID, com uma foto opcional de até 500 KiB em bytes. A foto fica fora dos índices.
+
+Para testar as regras, use o Firebase CLI, o Java e o Node.js na máquina local. Na raiz do repositório:
+
+```bash
+firebase emulators:exec --only auth,firestore --project demo-queimadazero "node --test scripts/test-firestore-rules.mjs"
+```
+
+O comando inicia os emuladores, roda os testes com dados fictícios e encerra os serviços. A suíte usa o projeto de demonstração e a porta 8080 para o Firestore. Pare o servidor Web local se ele estiver usando essa porta.
+
 ## Repositório
 
 [OldDeux/QueimadaZero](https://github.com/OldDeux/QueimadaZero)

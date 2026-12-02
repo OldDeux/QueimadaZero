@@ -1,0 +1,10 @@
+{
+  "indexes": [],
+  "fieldOverrides": [
+    {
+      "collectionGroup": "denuncias",
+      "fieldPath": "foto",
+      "indexes": []
+    }
+  ]
+}

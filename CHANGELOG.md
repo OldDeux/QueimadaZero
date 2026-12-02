@@ -4,6 +4,20 @@ Registro das alterações realizadas no projeto **QueimadaZero**.
 
 O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [0.22.0] - 2026-12-01
+
+Configuração do Firebase (#8).
+
+### Adicionado
+
+* Inicialização do Firebase Core no Android e na Web, com o plugin Google Services no Gradle para o Android.
+* Regras locais do Firestore para criar denúncias com Auth anônimo, sem UID no documento e com validação do formato do hash.
+* Foto opcional de até 500 KiB em bytes no Firestore, com exclusão do campo dos índices, para manter o projeto no plano Spark.
+* 7 testes no emulador de Auth e Firestore, cobrindo sessão anônima, hash, UID e os limites da foto.
+* Auth anônimo habilitado e Firestore configurado na região de São Paulo. As regras e os índices foram publicados e validados com dados fictícios, removidos após o teste.
+
+---
+
 ## [0.21.0] - 2026-12-01
 
 Agrupamento de relatos de fumaça (#24).

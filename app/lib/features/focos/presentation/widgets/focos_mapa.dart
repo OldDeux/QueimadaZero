@@ -1,3 +1,4 @@
+import 'package:dio_cache_interceptor/dio_cache_interceptor.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_map_heatmap/flutter_map_heatmap.dart';
@@ -11,6 +12,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../denuncia/domain/entities/relato_fumaca.dart';
 import '../../../denuncia/presentation/providers/relatos_providers.dart';
 import '../../../localizacao/presentation/providers/localizacao_providers.dart';
+import '../../data/datasources/mapa_salvo.dart';
 import '../../domain/entities/area_busca.dart';
 import '../../domain/entities/focos_ativos.dart';
 import '../../domain/entities/foco.dart';
@@ -32,11 +34,18 @@ double pesoDoRisco(NivelRisco risco) => switch (risco) {
 const urlMapaBase = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 const userAgentPackageName = 'com.example.queimada_zero';
 
+/// Onde ficam guardados os pedaços do mapa já vistos (#19). O `main` abre
+/// e passa por override; sem ele, o mapa só funciona com internet.
+final mapaSalvoProvider = Provider<CacheStore?>((ref) => null);
+
 /// Fonte dos quadrinhos do mapa. Nos testes, troque por uma que não acessa
 /// a rede.
-final tileProviderProvider = Provider<TileProvider>(
-  (ref) => NetworkTileProvider(),
-);
+final tileProviderProvider = Provider<TileProvider>((ref) {
+  final store = ref.watch(mapaSalvoProvider);
+  return store == null
+      ? NetworkTileProvider()
+      : tileProviderComMapaSalvo(store);
+});
 
 /// Mapa dos focos ativos (#11): mapa de calor e marcadores agrupados,
 /// coloridos pela prioridade (#23).
@@ -73,6 +82,7 @@ class _Mapa extends ConsumerWidget {
     final distanciaAte = ref.watch(distanciaAtePessoaProvider);
     final semFoco = ref.watch(relatosAgrupadosProvider).value?.semFoco ?? [];
     final raio = (area?.raioKm ?? AreaBusca.raioPadraoKm).round();
+    final fumaca = ref.watch(fumacaEstimadaProvider).values;
 
     return Stack(
       children: [
@@ -90,6 +100,23 @@ class _Mapa extends ConsumerWidget {
               userAgentPackageName: userAgentPackageName,
               tileProvider: ref.watch(tileProviderProvider),
             ),
+            // Para onde o vento levou a fumaça quando o INPE não atualizou
+            // (#25): uma faixa do foco até a ponta estimada.
+            if (fumaca.isNotEmpty)
+              PolylineLayer(
+                polylines: [
+                  for (final estimada in fumaca)
+                    Polyline(
+                      points: [
+                        LatLng(estimada.foco.latitude, estimada.foco.longitude),
+                        LatLng(estimada.latitude, estimada.longitude),
+                      ],
+                      strokeWidth: 14,
+                      color: AppColors.cinza.withValues(alpha: 0.45),
+                      strokeCap: StrokeCap.round,
+                    ),
+                ],
+              ),
             if (itens.isNotEmpty)
               HeatMapLayer(
                 heatMapDataSource: InMemoryHeatMapDataSource(
@@ -314,7 +341,7 @@ void _mostrarDetalhes(BuildContext context, FocoPriorizado item) {
         contentPadding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
         title: Text(foco.local ?? 'Município não informado'),
         subtitle: Text(
-          '${Formatacao.distancia(item.distanciaKm)} · '
+          '${rotuloDistancia(item)} · '
           'risco ${foco.risco.rotulo.toLowerCase()}\n'
           'Detectado ${Formatacao.dia(foco.detectadoEm).toLowerCase()}'
           '${item.relatos > 0 ? '\n${rotuloRelatos(item.relatos)} de fumaça' : ''}',

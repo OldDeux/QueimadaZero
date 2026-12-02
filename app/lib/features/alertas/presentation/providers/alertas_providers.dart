@@ -101,6 +101,7 @@ class MonitorProximidade extends Notifier<AlertaProximidade?> {
         posicao: posicao,
         focos: focos,
         contexto: ref.read(contextoPrioridadeProvider),
+        fumaca: ref.read(fumacaEstimadaProvider),
       ),
     );
     if (!ref.mounted) return;

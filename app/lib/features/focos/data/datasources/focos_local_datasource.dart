@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../../../core/error/exceptions.dart';
 import '../../domain/entities/area_busca.dart';
 import '../../domain/entities/focos_ativos.dart';
+import '../../domain/entities/vento.dart';
 import '../models/foco_model.dart';
 
 /// Guarda a última busca de focos que deu certo, para usar quando o INPE
@@ -40,6 +41,7 @@ class SharedPreferencesFocosDataSource implements FocosLocalDataSource {
       final texto = await SharedPreferencesAsync().getString(chave);
       if (texto == null) return null;
       final json = jsonDecode(texto) as Map<String, dynamic>;
+      final vento = json['vento'] as Map<String, dynamic>?;
       return FocosSalvos(
         area: AreaBusca(
           latitude: (json['latitude'] as num).toDouble(),
@@ -48,6 +50,12 @@ class SharedPreferencesFocosDataSource implements FocosLocalDataSource {
         ),
         focos: FocosAtivos(
           atualizadoEm: DateTime.parse(json['atualizadoEm'] as String),
+          vento: vento == null
+              ? null
+              : Vento(
+                  velocidadeKmh: (vento['velocidadeKmh'] as num).toDouble(),
+                  direcaoGraus: (vento['direcaoGraus'] as num).toDouble(),
+                ),
           focos: [
             for (final foco in json['focos'] as List)
               FocoModel.fromJson(foco as Map<String, dynamic>),
@@ -69,6 +77,11 @@ class SharedPreferencesFocosDataSource implements FocosLocalDataSource {
       'raioKm': busca.area.raioKm,
       'atualizadoEm': busca.focos.atualizadoEm.toIso8601String(),
       'focos': [for (final foco in busca.focos.focos) FocoModel.toJson(foco)],
+      if (busca.focos.vento case final vento?)
+        'vento': {
+          'velocidadeKmh': vento.velocidadeKmh,
+          'direcaoGraus': vento.direcaoGraus,
+        },
     });
     try {
       await SharedPreferencesAsync().setString(chave, texto);

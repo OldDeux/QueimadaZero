@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -72,5 +73,23 @@ void main() {
     final fonte = _fonte((_) => throw http.ClientException('sem rede'));
 
     expect(fonte.buscarFocos(areaDeTeste), throwsA(isA<NetworkException>()));
+  });
+
+  test('INPE que demora demais vira NetworkException', () async {
+    final fonte = FocosInpeDataSource(
+      MockClient((_) => Completer<http.Response>().future),
+      limite: const Duration(milliseconds: 10),
+    );
+
+    expect(
+      fonte.buscarFocos(areaDeTeste),
+      throwsA(
+        isA<NetworkException>().having(
+          (e) => e.message,
+          'mensagem',
+          'O INPE demorou demais para responder.',
+        ),
+      ),
+    );
   });
 }

@@ -12,6 +12,7 @@ abstract final class AlertaProximidadeModel {
     'local': alerta.local,
     'prioridade': alerta.prioridade?.name,
     'visto': alerta.visto,
+    'fumacaEstimada': alerta.fumacaEstimada,
   };
 
   static AlertaProximidade deJson(Map<String, Object?> json) =>
@@ -23,5 +24,6 @@ abstract final class AlertaProximidadeModel {
         local: json['local'] as String?,
         prioridade: NivelPrioridade.values.asNameMap()[json['prioridade']],
         visto: json['visto'] as bool? ?? false,
+        fumacaEstimada: json['fumacaEstimada'] as bool? ?? false,
       );
 }

@@ -10,6 +10,7 @@ import '../../../localizacao/presentation/providers/localizacao_providers.dart';
 import '../../data/datasources/focos_demonstracao_datasource.dart';
 import '../../data/datasources/focos_local_datasource.dart';
 import '../../data/datasources/focos_remote_datasource.dart';
+import '../../data/datasources/vento_remote_datasource.dart';
 import '../../data/repositories/focos_demonstracao_repository.dart';
 import '../../data/repositories/focos_repository_impl.dart';
 import '../../domain/entities/area_busca.dart';
@@ -18,6 +19,7 @@ import '../../domain/entities/focos_ativos.dart';
 import '../../domain/entities/prioridade_foco.dart';
 import '../../domain/repositories/focos_repository.dart';
 import '../../domain/usecases/classificar_prioridade.dart';
+import '../../domain/usecases/estimar_fumaca.dart';
 import '../../domain/usecases/listar_focos_ativos.dart';
 
 // Injeção de dependências: fontes -> repositório -> caso de uso.
@@ -33,6 +35,10 @@ final focosRemoteDataSourceProvider = Provider<FocosRemoteDataSource>(
   (ref) => FocosInpeDataSource(ref.watch(httpClientProvider)),
 );
 
+final ventoRemoteDataSourceProvider = Provider<VentoRemoteDataSource>(
+  (ref) => VentoOpenMeteoDataSource(ref.watch(httpClientProvider)),
+);
+
 final focosLocalDataSourceProvider = Provider<FocosLocalDataSource>(
   (ref) => const SharedPreferencesFocosDataSource(),
 );
@@ -44,6 +50,7 @@ final focosRepositoryProvider = Provider<FocosRepository>((ref) {
   return FocosRepositoryImpl(
     ref.watch(focosRemoteDataSourceProvider),
     ref.watch(focosLocalDataSourceProvider),
+    vento: ref.watch(ventoRemoteDataSourceProvider),
   );
 });
 
@@ -87,6 +94,22 @@ final focosAtivosProvider = FutureProvider<FocosAtivos?>((ref) async {
   return resultado.getOrThrow();
 });
 
+// Fumaça estimada pelo vento (#25).
+
+/// Hora atual. Nos testes, troque por uma fixa.
+final agoraProvider = Provider<DateTime Function()>((ref) => DateTime.now);
+
+/// Áreas de fumaça estimadas pelo id do foco. Vazio com dados atuais: só há
+/// estimativa quando o INPE não atualizou e os focos são os salvos.
+///
+/// Recalcula a cada atualização dos focos (a cada 10 minutos), então a área
+/// cresce com o tempo sem dados novos.
+final fumacaEstimadaProvider = Provider<Map<String, FumacaEstimada>>((ref) {
+  final ativos = ref.watch(focosAtivosProvider).value;
+  if (ativos == null) return const {};
+  return EstimarFumaca.estimar(ativos, ref.watch(agoraProvider)());
+});
+
 // Prioridade dos focos (#23).
 
 /// Índice US AQI onde a pessoa está, usado na prioridade dos focos.
@@ -124,6 +147,10 @@ typedef FocoPriorizado = ({
 
   /// Relatos de fumaça agrupados com o foco (#24).
   int relatos,
+
+  /// `true` quando a [distanciaKm] é até a fumaça estimada pelo vento (#25),
+  /// e não até o foco.
+  bool estimado,
 });
 
 /// Distância da pessoa até um ponto. Sem a posição exata, usa o centro da
@@ -148,10 +175,15 @@ final priorizarFocosProvider =
       final distanciaAte = ref.watch(distanciaAtePessoaProvider);
       final contexto = ref.watch(contextoPrioridadeProvider);
       final relatos = ref.watch(denunciasPorFocoProvider);
+      final fumaca = ref.watch(fumacaEstimadaProvider);
+      final posicao = ref.watch(posicaoProvider).value;
       return (ativos) {
         final itens = <FocoPriorizado>[];
         for (final foco in ativos.focos) {
-          final distancia = distanciaAte(foco.latitude, foco.longitude);
+          final estimada = posicao == null ? null : fumaca[foco.id];
+          final distancia =
+              estimada?.distanciaAte(posicao!.latitude, posicao.longitude) ??
+              distanciaAte(foco.latitude, foco.longitude);
           itens.add((
             foco: foco,
             distanciaKm: distancia,
@@ -160,6 +192,7 @@ final priorizarFocosProvider =
               contexto(foco, distancia),
             ),
             relatos: relatos?[foco.id] ?? 0,
+            estimado: estimada != null,
           ));
         }
         return itens..sort((a, b) {

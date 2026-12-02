@@ -6,6 +6,7 @@ import 'package:queimada_zero/features/focos/data/datasources/focos_local_dataso
 import 'package:queimada_zero/features/focos/data/repositories/focos_repository_impl.dart';
 import 'package:queimada_zero/features/focos/domain/entities/area_busca.dart';
 import 'package:queimada_zero/features/focos/domain/entities/focos_ativos.dart';
+import 'package:queimada_zero/features/focos/domain/entities/vento.dart';
 
 import '../fakes.dart';
 
@@ -105,5 +106,58 @@ void main() {
     final focos = _valor(await _repositorio().listarFocosAtivos(areaDeTeste));
 
     expect(focos.focos, hasLength(1));
+  });
+
+  group('vento (#25)', () {
+    const vento = Vento(velocidadeKmh: 12, direcaoGraus: 45);
+
+    FocosRepositoryImpl comVento(VentoFake fonte) => FocosRepositoryImpl(
+      _remoto,
+      _local,
+      vento: fonte,
+      agora: () => agoraDeTeste,
+    );
+
+    test('busca o vento junto e o guarda com os focos', () async {
+      _remoto.focos = [focoDeTeste()];
+
+      final focos = _valor(
+        await comVento(VentoFake(vento: vento)).listarFocosAtivos(areaDeTeste),
+      );
+
+      expect(focos.vento, same(vento));
+      expect(_local.salva?.focos.vento, same(vento));
+    });
+
+    test('sem o vento, os focos aparecem do mesmo jeito', () async {
+      _remoto.focos = [focoDeTeste()];
+
+      final focos = _valor(
+        await comVento(VentoFake(erro: const NetworkException()))
+            .listarFocosAtivos(areaDeTeste),
+      );
+
+      expect(focos.focos, hasLength(1));
+      expect(focos.vento, isNull);
+    });
+
+    test('com o INPE fora do ar, devolve o vento salvo', () async {
+      _local.salva = FocosSalvos(
+        area: areaDeTeste,
+        focos: FocosAtivos(
+          focos: [focoDeTeste()],
+          atualizadoEm: agoraDeTeste,
+          vento: vento,
+        ),
+      );
+      _remoto.erro = const NetworkException();
+
+      final focos = _valor(
+        await comVento(VentoFake(vento: vento)).listarFocosAtivos(areaDeTeste),
+      );
+
+      expect(focos.doCache, isTrue);
+      expect(focos.vento, same(vento));
+    });
   });
 }

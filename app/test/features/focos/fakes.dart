@@ -1,8 +1,10 @@
 import 'package:queimada_zero/core/error/exceptions.dart';
 import 'package:queimada_zero/features/focos/data/datasources/focos_local_datasource.dart';
 import 'package:queimada_zero/features/focos/data/datasources/focos_remote_datasource.dart';
+import 'package:queimada_zero/features/focos/data/datasources/vento_remote_datasource.dart';
 import 'package:queimada_zero/features/focos/domain/entities/area_busca.dart';
 import 'package:queimada_zero/features/focos/domain/entities/foco.dart';
+import 'package:queimada_zero/features/focos/domain/entities/vento.dart';
 
 /// Hora fixa das consultas nos testes.
 final agoraDeTeste = DateTime.utc(2026, 11, 30, 17);
@@ -92,5 +94,19 @@ class LocalFake implements FocosLocalDataSource {
   Future<void> salvarBusca(FocosSalvos busca) async {
     if (falhar) throw const CacheException();
     salva = busca;
+  }
+}
+
+/// Previsão do vento de mentira: devolve [vento] ou lança [erro].
+class VentoFake implements VentoRemoteDataSource {
+  VentoFake({this.vento, this.erro});
+
+  Vento? vento;
+  AppException? erro;
+
+  @override
+  Future<Vento> buscarVento(AreaBusca area) async {
+    if (erro case final erro?) throw erro;
+    return vento!;
   }
 }

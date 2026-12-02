@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:queimada_zero/app.dart';
 import 'package:queimada_zero/core/error/failures.dart';
 import 'package:queimada_zero/core/result.dart';
+import 'package:queimada_zero/features/alertas/domain/entities/alerta_proximidade.dart';
 import 'package:queimada_zero/features/alertas/presentation/providers/alertas_providers.dart';
 import 'package:queimada_zero/features/denuncia/domain/entities/relato_fumaca.dart';
 import 'package:queimada_zero/features/denuncia/domain/repositories/relatos_repository.dart';
@@ -11,6 +12,7 @@ import 'package:queimada_zero/features/denuncia/presentation/providers/relatos_p
 import 'package:queimada_zero/features/focos/domain/entities/area_busca.dart';
 import 'package:queimada_zero/features/focos/domain/entities/foco.dart';
 import 'package:queimada_zero/features/focos/domain/entities/focos_ativos.dart';
+import 'package:queimada_zero/features/focos/domain/entities/vento.dart';
 import 'package:queimada_zero/features/focos/domain/repositories/focos_repository.dart';
 import 'package:queimada_zero/features/focos/presentation/pages/mapa_page.dart';
 import 'package:queimada_zero/features/focos/presentation/providers/focos_providers.dart';
@@ -55,6 +57,8 @@ Future<void> _abrirApp(
   bool localizacao = true,
   VisualizacaoFocos visualizacao = VisualizacaoFocos.lista,
   List<RelatoFumaca>? relatos,
+  DateTime? agora,
+  List<String> alertasDados = const [],
 }) async {
   tester.view.physicalSize = const Size(375 * 3, 812 * 3);
   tester.view.devicePixelRatio = 3;
@@ -68,11 +72,24 @@ Future<void> _abrirApp(
         preferenciasLocalizacaoDataSourceProvider.overrideWithValue(
           PreferenciasFake(ativado: localizacao),
         ),
-        alertasLocalDataSourceProvider.overrideWithValue(AlertasEmMemoria()),
+        alertasLocalDataSourceProvider.overrideWithValue(
+          AlertasEmMemoria()
+            ..alertas = [
+              for (final id in alertasDados)
+                AlertaProximidade(
+                  focoId: id,
+                  distanciaKm: 5,
+                  risco: NivelRisco.alto,
+                  recebidoEm: DateTime(2026, 11, 30),
+                  visto: true,
+                ),
+            ],
+        ),
         focosRepositoryProvider.overrideWithValue(repositorio),
         tileProviderProvider.overrideWithValue(TileProviderFalso()),
         if (relatos != null)
           relatosRepositoryProvider.overrideWithValue(_Relatos(relatos)),
+        if (agora != null) agoraProvider.overrideWithValue(() => agora),
       ],
       child: const QueimadaZeroApp(),
     ),
@@ -167,6 +184,37 @@ void main() {
       findsOne,
     );
     expect(find.textContaining('25,0 km'), findsOne);
+  });
+
+  testWidgets('sem dados novos, mostra a fumaça estimada pelo vento', (
+    tester,
+  ) async {
+    // Foco 25 km ao sul; vento sul de 10 km/h há 2 horas: a fumaça chegou a
+    // 5 km da pessoa (#25). O alerta desse foco já foi dado.
+    final salvoEm = DateTime(2026, 11, 30, 12);
+    await _abrirApp(
+      tester,
+      _Repositorio(
+        Success(
+          FocosAtivos(
+            focos: [focoLonge],
+            atualizadoEm: salvoEm,
+            doCache: true,
+            vento: const Vento(velocidadeKmh: 10, direcaoGraus: 180),
+          ),
+        ),
+      ),
+      agora: salvoEm.add(const Duration(hours: 2)),
+      alertasDados: [focoLonge.id],
+    );
+
+    expect(
+      find.textContaining(
+        'fumaça foi estimada pelo vento de 10 km/h vindo do sul',
+      ),
+      findsOne,
+    );
+    expect(find.textContaining('fumaça estimada a 5,0 km'), findsOne);
   });
 
   testWidgets('sem rede e sem cache, mostra o erro e tenta de novo', (

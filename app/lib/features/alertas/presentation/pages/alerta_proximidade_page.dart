@@ -139,14 +139,19 @@ class _Destaque extends StatelessWidget {
           Semantics(
             header: true,
             child: Text(
-              'Foco de queimada próximo',
+              alerta.fumacaEstimada
+                  ? 'Fumaça de queimada próxima'
+                  : 'Foco de queimada próximo',
               textAlign: TextAlign.center,
               style: branco.copyWith(fontSize: 22, fontWeight: FontWeight.w800),
             ),
           ),
           const SizedBox(height: 4),
           Text(
-            'Você está a $distancia de uma queimada.',
+            alerta.fumacaEstimada
+                ? 'A fumaça estimada pelo vento está a $distancia de você. '
+                      'Sem dados novos do INPE, é uma estimativa.'
+                : 'Você está a $distancia de uma queimada.',
             textAlign: TextAlign.center,
             style: branco.copyWith(fontSize: 17),
           ),
@@ -266,7 +271,10 @@ class _AlertaAnterior extends StatelessWidget {
         subtitle: Text(
           [
             Formatacao.dia(alerta.recebidoEm),
-            Formatacao.distancia(alerta.distanciaKm),
+            alerta.fumacaEstimada
+                ? 'fumaça estimada a '
+                      '${Formatacao.distancia(alerta.distanciaKm)}'
+                : Formatacao.distancia(alerta.distanciaKm),
             if (alerta.prioridade case final prioridade?)
               'prioridade ${prioridade.rotulo.toLowerCase()}',
           ].join(' · '),

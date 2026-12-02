@@ -94,18 +94,16 @@ void main() {
     test('devolve a qualidade do ar da fonte', () async {
       final fonte = _fonte((_) async => http.Response(_respostaOk, 200));
 
-      final resultado = await QualidadeArRepositoryImpl(
-        fonte,
-      ).buscarAtual(_aracaju);
+      final resultado = await QualidadeArRepositoryImpl(fonte)
+          .buscarAtual(_aracaju);
 
       expect((resultado as Success<QualidadeAr>).value.indice, 78);
     });
 
     test('converte as exceções em falhas sem quebrar', () async {
       Future<Failure> falhaDe(Object erro) async {
-        final resultado = await QualidadeArRepositoryImpl(
-          _FonteComErro(erro),
-        ).buscarAtual(_aracaju);
+        final resultado = await QualidadeArRepositoryImpl(_FonteComErro(erro))
+            .buscarAtual(_aracaju);
         return (resultado as Failed<QualidadeAr>).failure;
       }
 

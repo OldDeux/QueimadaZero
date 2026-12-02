@@ -4,7 +4,7 @@ Registro das alterações realizadas no projeto **QueimadaZero**.
 
 O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
-## [0.11.0] - 2026-11-24
+## [0.23.0] - 2026-12-02
 
 Home com o card de qualidade do ar (#10).
 
@@ -25,6 +25,311 @@ Home com o card de qualidade do ar (#10).
 ### Observações
 
 * A localização é fixa em Aracaju até a geolocalização (#20). O cache em disco é da issue #18 e a atualização a cada 5 minutos, da #17.
+
+---
+
+
+## [0.22.2] - 2026-12-02
+
+Testes automatizados (#30).
+
+### Adicionado
+
+* Teste do timeout do INPE: a consulta que demora demais vira `NetworkException`. O `FocosInpeDataSource` aceita um `limite` menor só para o teste.
+* `docs/testes-automatizados.md`, com os testes de cada um dos 5 cenários da #30.
+
+## [0.22.1] - 2026-12-02
+
+Limite da foto do relato (#27).
+
+### Corrigido
+
+* A foto tratada nunca passa de 500 KiB. Antes, se nem a qualidade 50 coubesse, ela era usada assim mesmo, e as regras do Firestore (#8) recusariam o envio. Agora o lado da foto encolhe 20% por vez até caber.
+* 1 teste com uma foto cheia de detalhes, que não cabe só baixando a qualidade.
+
+## [0.22.0] - 2026-12-01
+
+Fila de relatos sem internet (#29).
+
+### Adicionado
+
+* Casos de uso `EnfileirarRelato` e `EnviarFila`: o relato fica guardado no celular com foto, posição, descrição e hora, e sai quando a conexão volta, sem duplicar (#28). A regra está em `docs/fila-relatos.md`.
+* `EnviadorFila`, que tenta enviar ao voltar a rede, a cada 2 minutos e pelo botão "Tentar enviar agora".
+* Pacote `connectivity_plus`, para saber quando a rede volta.
+* Botão "Enviar relato" na tela "Estou vendo fumaça", com a localização atual e a descrição.
+* Seção "Esperando envio" em "Meus relatos", com o status "Na fila" e as tentativas.
+* Contrato `EnvioRelatosRepository` e envio de mentira no modo de demonstração. O envio real chega com o Firestore (#26).
+* 15 testes: fila, reenvio ao reconectar, sem duplicar, fila cheia, tela de relato e "Meus relatos".
+
+### Alterado
+
+* Os testes da tela de relato passam a usar a localização de teste e um roteador, por causa do envio.
+
+---
+
+## [0.21.0] - 2026-12-01
+
+Agrupamento de relatos de fumaça (#24).
+
+### Adicionado
+
+* Caso de uso `AgruparRelatos`: junta os relatos a até 3 km e 6 horas um do outro e liga cada grupo ao foco do INPE a até 5 km. A regra está em `docs/agrupamento-relatos.md`.
+* A quantidade de relatos do foco entra na prioridade (#23) e aparece na lista e no detalhe do foco no mapa.
+* Fumaça relatada sem foco do INPE: nuvem no mapa e seção própria na lista.
+* Contrato `RelatosRepository` e relatos de exemplo no modo de demonstração. A fonte real chega com o Firestore (#26).
+* 10 testes: grupos por distância e tempo, ligação ao foco, soma por foco, janela de 24 horas, falha da fonte e a lista com os relatos.
+
+### Alterado
+
+* O `denunciasPorFocoProvider` lê a contagem do agrupamento em vez de devolver sempre `null`.
+
+---
+
+## [0.20.0] - 2026-12-01
+
+Mapa de focos (#11).
+
+### Adicionado
+
+* Mapa dos focos com OpenStreetMap (`flutter_map`), mapa de calor no gradiente laranja-vermelho da paleta e marcadores agrupados.
+* Cor do marcador pela prioridade (#23) e, ao tocar, município, distância, risco, hora e prioridade.
+* Seletor "Mapa / Lista" na tela inicial. A lista continua disponível como caminho acessível.
+* Crédito do OpenStreetMap no mapa, exigido pela política de uso.
+* `priorizarFocosProvider`, que dá a mesma ordem e a mesma prioridade à lista e ao mapa.
+* 4 testes do mapa: marcadores com prioridade, detalhe do foco, dados salvos e troca entre mapa e lista.
+
+### Pendente
+
+* Relatos dos usuários no mapa, depois do Firebase (#8, #26).
+* Mapa baixado para uso offline (#19).
+
+---
+
+## [0.19.0] - 2026-12-01
+
+Foto no relato de fumaça (#12).
+
+### Adicionado
+
+* Captura de foto pela câmera e seleção pela galeria com `image_picker`, limitada a 1600 px já na captura.
+* Caso de uso `CapturarFoto`, que tira a foto e já a prepara com o `PrepararFoto` (#27), com `CameraDataSource` e `CameraRepository` nas camadas de dados e domínio.
+* Pré-visualização da foto tratada, com opção de trocar ou remover.
+* Tratamento de erros (`CameraFailure`) e cancelamento da captura.
+* Testes automatizados da integração da foto.
+
+### Pendente
+
+* Integração e confirmação da localização GPS.
+* Envio e armazenamento das ocorrências.
+
+---
+
+## [0.18.0] - 2026-12-01
+
+Classificação automática da prioridade dos focos (#23).
+
+### Adicionado
+
+* Caso de uso `ClassificarPrioridade`, que classifica cada foco em prioridade alta, média ou baixa pela distância da pessoa, pela ocupação do lugar, pela qualidade do ar, pelos relatos de fumaça e pelo risco do INPE. Os fatores sem fonte saem da conta. A fórmula e os pesos estão em `docs/prioridade-focos.md`.
+* Ocupação do solo de cada foco (área urbana, lavoura ou pasto, vegetação nativa), lida do campo `vegetacao` do INPE.
+* Selo "Prioridade" na lista de focos e no alerta de proximidade.
+* `indiceQualidadeArProvider` e `denunciasPorFocoProvider`, que ficam `null` até a qualidade do ar (#10) e o agrupamento de ocorrências (#24) existirem.
+* 15 testes: nota de cada fator, níveis, fator sem fonte, leitura da vegetação do INPE, cache antigo, ordem dos alertas e da lista.
+
+### Alterado
+
+* A lista de focos vem do mais importante para o menos importante, e não mais do mais perto.
+* Com vários focos novos de uma vez, o alerta que abre é o do foco mais importante.
+
+---
+
+## [0.17.0] - 2026-11-30
+
+Detecção de relatos duplicados (#28).
+
+### Adicionado
+
+* `IdentificadorRelato`, o SHA-256 da foto tratada, para servir de id do documento no Firestore (#26). A mesma foto gera sempre o mesmo identificador.
+* Casos de uso `RelatoJaEnviado` e `RegistrarEnvio`, com o registro dos envios guardado no celular (os 200 mais recentes). Com eles, tocar duas vezes em "Enviar" ou reenviar da fila (#29) não grava o mesmo relato de novo.
+* Pacote `crypto`.
+* 9 testes: identificador estável, fotos diferentes, reenvio reconhecido, falha de leitura e de gravação, limite do registro e tratamento da mesma foto com o mesmo resultado.
+
+---
+
+## [0.16.0] - 2026-11-30
+
+Compressão da foto do relato e remoção dos metadados (#27).
+
+### Adicionado
+
+* Caso de uso `PrepararFoto`, que trata a foto do relato antes de enviar ou enfileirar:
+  * aplica a rotação gravada pela câmera;
+  * reduz o lado maior para 1600 px;
+  * apaga todo o EXIF, inclusive a localização, a data e o modelo do celular;
+  * gera um JPEG de até 500 KB, baixando a qualidade de 80 até 50 se precisar.
+* O processamento roda fora da thread da interface, para a tela não travar.
+* Falha `ImagemFailure` para arquivos que não são imagem ou estão corrompidos.
+* `prepararFotoProvider`, para o fluxo "Estou vendo fumaça" (#12) usar depois de tirar a foto.
+* Pacote `image`.
+* 9 testes: remoção do EXIF, tamanho, rotação, foto pequena, outros formatos e foto inválida.
+* `docs/foto-relato.md`.
+
+---
+
+## [0.15.0] - 2026-11-30
+
+Focos de queimada do INPE com tratamento de falhas (#16).
+
+### Adicionado
+
+* Busca dos focos no GeoServer do INPE, com todos os satélites, só na região da pessoa (30 km em volta) e com timeout de 15 segundos.
+* Foco ativo é o detectado nas últimas 24 horas. As detecções do mesmo fogo, a até 2 km umas das outras, viram um foco só, para o alerta (#21) não repetir a cada passagem do satélite.
+* Risco do foco convertido nas faixas do INPE, com o nível "Indefinido" quando o INPE não calculou o risco.
+* Atualização automática a cada 10 minutos.
+* Falta de rede, erro 500 e resposta inválida viram falhas, sem quebrar o app. Nesses casos, o app mostra a última busca salva da mesma região, com o aviso "Não foi possível atualizar".
+* Lista "Focos perto de você" na tela inicial, com fonte, hora da atualização, distância, risco e os estados sem focos, sem localização e sem conexão, até o mapa (#11) ficar pronto.
+* Pacote `http`.
+* 27 testes: leitura do GeoJSON, faixas de risco, URL da consulta, erro 500, resposta inválida, falta de rede, raio, janela de 24 horas, cache, agrupamento das detecções e a lista na tela.
+* `docs/focos.md`.
+
+### Alterado
+
+* O alerta de proximidade (#21) passa a usar os focos reais. Os focos de exemplo continuam disponíveis com `--dart-define=FOCOS_DEMONSTRACAO=true`.
+* A fórmula de distância e a formatação de distância e horário saíram de `features/alertas/` para `core/`, porque a feature `focos` também usa.
+
+---
+
+## [0.14.0] - 2026-11-30
+
+Integração da `develop` com a `main` (PR #49).
+
+### Adicionado
+
+* Permissões de internet e de localização (`INTERNET`, `ACCESS_FINE_LOCATION` e `ACCESS_COARSE_LOCATION`) no `AndroidManifest.xml`, necessárias para o GPS (#20) e para as APIs no APK.
+
+### Alterado
+
+* O nome do app no celular passa a ser "QueimadaZero".
+
+### Removido
+
+* `EnvironmentService`, `EnvironmentalData` e `app_provider.dart`, da estrutura antiga da `develop`. A qualidade do ar com a Open-Meteo segue na Clean Architecture, em `features/qualidade_ar/`, pela issue #10. O código do vento continua no histórico da `develop` para a issue #25.
+* Modelo `Occurrence` sem uso. O modelo do relato fica para as issues #12 e #26.
+* Pacotes que nenhum código usava (`cloud_firestore`, `firebase_core`, `firebase_auth`, `firebase_messaging`, `image_picker`, `path_provider`, `image`, `crypto` e `http`). Cada um entra no PR da issue que for usá-lo.
+
+---
+
+## [0.13.0] - 2026-11-30
+
+Cálculo de distância e alerta de proximidade (#21).
+
+### Adicionado
+
+* Cálculo da distância entre a pessoa e os focos ativos (fórmula de haversine), refeito a cada nova posição do GPS e a cada nova lista de focos.
+* Alerta dos focos a até 10 km, com a mensagem "Você está a 3,2 km de uma queimada". Cada foco gera um alerta só uma vez, mesmo depois de fechar e abrir o app.
+* Tela do alerta de proximidade, como no protótipo, aberta por cima de qualquer tela, com distância, risco, horário, "Ver no mapa", "Como me proteger", "Marcar como visto" e os alertas anteriores.
+* Som e vibração no alerta, com as chaves "Som" e "Vibração" na nova seção Alertas das configurações.
+* Histórico de alertas salvo no celular, disponível no `alertasProvider` para a tela de alertas (#14).
+* Entidade `Foco` e contrato `FocosRepository` em `features/focos/`, para a integração com o INPE (#16).
+* Modo de demonstração com 3 focos de exemplo, ligado só ao gerar o app com `--dart-define=FOCOS_DEMONSTRACAO=true`.
+* 13 testes: distância, raio, alerta sem repetição, chegada perto de um foco, som e vibração desligados, localização desligada, histórico e formatação.
+* `docs/alertas.md` com as regras do alerta.
+
+### Observações
+
+* Sem a integração do INPE (#16), o app não mostra focos e não gera alertas, a não ser no modo de demonstração.
+* O alerta com o app fechado é da issue #22.
+
+---
+
+## [0.12.0] - 2026-11-26
+
+Geolocalização em tempo real com opção de desativar (#20).
+
+### Adicionado
+
+* Feature `localizacao`, nas camadas `domain`, `data` e `presentation`, com os pacotes `geolocator` (GPS) e `shared_preferences` (escolha salva no celular).
+* Tela que explica para que o app usa a localização antes de o celular pedir a permissão, como no protótipo. Se a permissão for negada ou o GPS estiver desligado, a tela diz o que fazer.
+* Tela de configurações com a chave "Usar minha localização". Ligada, mostra a precisão do GPS e a hora da última posição.
+* `VerificarRastreamento`, que os alertas em segundo plano (#21 e #22) devem chamar antes de usar a posição.
+* Falha `LocalizacaoFailure` e exceção `LocalizacaoException` em `core/error/`.
+* 10 testes de localização, com GPS de mentira: ligar, desligar, "Agora não", permissão bloqueada, GPS desligado no meio do uso e erro ao ler a escolha salva.
+* `docs/localizacao.md` com o funcionamento e as regras de privacidade.
+
+### Observações
+
+* A localização começa desligada, e o GPS só é acionado com ela ligada. Ao desligar, o GPS para na hora.
+* As permissões do Android entram junto com a pasta `android/`, na issue #35.
+
+---
+
+## [Unreleased]
+
+
+
+### Adicionado
+
+Primeira etapa da interface de relato de fumaça (#12).
+
+* Implementação visual da tela "Estou vendo fumaça".
+* Organização do formulário com foto, localização e descrição opcional.
+* Indicação das funcionalidades ainda em desenvolvimento.
+* Ajustes de responsividade para dispositivos móveis.
+* Testes automatizados da interface.
+
+### Pendente
+
+* Integração real com câmera e GPS.
+* Envio e armazenamento das ocorrências.
+
+Primeira etapa da tela de notificações e alertas (#14).
+
+Compilação Web e APK de debug com Docker (#35).
+
+### Adicionado
+
+* Tela de alertas com mensagem de histórico vazio e informação sobre a integração futura das notificações.
+* Tela de meus relatos com estado vazio e explicação dos status `Enviado` e `Na fila`.
+* Testes de interface e adaptação em telas pequenas.
+
+* Plataforma Android gerada para o projeto Flutter (`app/android/`).
+* Serviço `flutter-android` no Docker Compose, com Java e Android SDK, separado da imagem usada no desenvolvimento Web.
+* Comandos no README para gerar Web, compilar APK de debug e instalar no celular.
+
+### Validado
+
+* `flutter build web` e `flutter build apk --debug` concluídos com sucesso pelo Docker.
+* APK instalado e aberto em um celular Android; navegação entre as telas verificada em 26/11/2026.
+
+### Pendente
+
+* Integração com alertas e denúncias reais e armazenamento offline.
+
+### Alterado
+
+Atualização da documentação da Unidade II (#31).
+
+* `docs/requisitos.md`: situação das funcionalidades em relação às issues e aos PRs atuais.
+* `docs/personas.md`: relação de Ana Maria e Joaquim com as telas implementadas e planejadas.
+* `docs/pesquisa.md`: revisão do portal de dados do INPE e do papel do Prevfogo/IBAMA.
+* `docs/justificativas.md`: decisões de interface, estado e integrações técnicas da Unidade II.
+* `README.md`: contribuições registradas e instruções para executar o Flutter Web pelo Docker.
+
+---
+
+## [0.11.0] - 2026-11-25
+
+Tela de dicas respiratórias (#13).
+
+### Alterado
+
+* A tela de orientações agora separa os cuidados do dia a dia das dicas para pessoas com asma ou DPOC, em cards com destaques visuais.
+* Conteúdo e navegação seguem o tema de alto contraste do aplicativo.
+
+### Adicionado
+
+* Aviso de que as dicas ficam disponíveis sem internet, usando a fonte local já existente.
+* Testes para a exibição das dicas e o destaque dos grupos de risco.
 
 ---
 

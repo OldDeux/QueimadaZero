@@ -53,7 +53,9 @@ class QualidadeArRemoteDataSourceImpl implements QualidadeArRemoteDataSource {
       final json = jsonDecode(resposta.body) as Map<String, dynamic>;
       return QualidadeArModel.fromOpenMeteo(json);
     } catch (_) {
-      throw const ServerException('A resposta da API veio em formato inesperado.');
+      throw const ServerException(
+        'A resposta da API veio em formato inesperado.',
+      );
     }
   }
 }

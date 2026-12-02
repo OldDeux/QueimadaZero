@@ -19,14 +19,14 @@ final qualidadeArHttpClientProvider = Provider<http.Client>((ref) {
 
 final qualidadeArRemoteDataSourceProvider =
     Provider<QualidadeArRemoteDataSource>(
-      (ref) =>
-          QualidadeArRemoteDataSourceImpl(ref.watch(qualidadeArHttpClientProvider)),
+      (ref) => QualidadeArRemoteDataSourceImpl(
+        ref.watch(qualidadeArHttpClientProvider),
+      ),
     );
 
 final qualidadeArRepositoryProvider = Provider<QualidadeArRepository>(
-  (ref) => QualidadeArRepositoryImpl(
-    ref.watch(qualidadeArRemoteDataSourceProvider),
-  ),
+  (ref) =>
+      QualidadeArRepositoryImpl(ref.watch(qualidadeArRemoteDataSourceProvider)),
 );
 
 final buscarQualidadeArProvider = Provider<BuscarQualidadeAr>(

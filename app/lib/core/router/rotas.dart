@@ -10,4 +10,10 @@ abstract final class Rotas {
   static const relatar = '/relatar';
   static const alertas = '/alertas';
   static const configuracoes = '/configuracoes';
+  static const permissaoLocalizacao = '/permissao-localizacao';
+
+  /// Detalhe de um alerta de proximidade. Use [alerta] para montar o caminho.
+  static const alertaProximidade = '/alerta/:focoId';
+  static String alerta(String focoId) =>
+      '/alerta/${Uri.encodeComponent(focoId)}';
 }

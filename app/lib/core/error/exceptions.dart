@@ -24,3 +24,13 @@ final class ServerException extends AppException {
 final class CacheException extends AppException {
   const CacheException([super.message = 'Falha no armazenamento local.']);
 }
+
+/// A foto não pôde ser lida ou processada.
+final class ImagemException extends AppException {
+  const ImagemException([super.message = 'Imagem inválida.']);
+}
+
+/// O GPS está desligado ou a permissão de localização foi retirada.
+final class LocalizacaoException extends AppException {
+  const LocalizacaoException([super.message = 'Localização indisponível.']);
+}

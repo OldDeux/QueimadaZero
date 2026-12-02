@@ -19,17 +19,13 @@ extension CoresDoCeu on NivelQualidadeAr {
       Color(0xFFFDBA74),
     ],
     NivelQualidadeAr.ruim => const [Color(0xFFFB923C), AppColors.laranja],
-    NivelQualidadeAr.muitoRuim => const [
-      AppColors.vermelho,
-      Color(0xFFAD1F17),
-    ],
+    NivelQualidadeAr.muitoRuim => const [AppColors.vermelho, Color(0xFFAD1F17)],
     NivelQualidadeAr.perigosa => const [Color(0xFF7A1410), AppColors.preto],
   };
 
   /// Cor dos textos e ícones sobre o céu desse nível.
   Color get texto => switch (this) {
-    NivelQualidadeAr.muitoRuim ||
-    NivelQualidadeAr.perigosa => AppColors.branco,
+    NivelQualidadeAr.muitoRuim || NivelQualidadeAr.perigosa => AppColors.branco,
     _ => AppColors.preto,
   };
 }

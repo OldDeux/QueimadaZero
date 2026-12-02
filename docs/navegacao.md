@@ -18,21 +18,27 @@ flowchart TD
 
     Mapa & Relatos & Ar & Dicas -- sino --> Alertas["Alertas recebidos"]
     Mapa & Relatos & Ar & Dicas -- ajustes --> Config["Configurações<br/>localização, som e vibração"]
+    Config -- "ligar a localização" --> Permissao["Explicação da localização<br/>antes do pedido do celular"]
 
     Notificacao(["Notificação de alerta"]) -.-> Alertas
+    Foco(["Foco a até 10 km"]) -.-> Alerta["Alerta de proximidade<br/>distância, risco e horário"]
+    Alerta -- "Ver no mapa" --> Mapa
+    Alerta -- "Como me proteger" --> Dicas
 ```
 
 ## Rotas
 
 | Rota | Tela | Tipo | Issue que implementa |
 |---|---|---|---|
-| `/mapa` | Home: card de qualidade do ar, atalho para os alertas, mapa de focos e botão "Estou vendo fumaça" | Aba (inicial) | #10 e #11 |
+| `/mapa` | Home: card de qualidade do ar (#10), focos perto de você no mapa ou em lista (#11 e #16) e o botão "Estou vendo fumaça" | Aba (inicial) | #10 e #11 |
 | `/relatos` | Meus relatos | Aba | #14 |
 | `/qualidade-ar` | Qualidade do ar | Aba | #17 |
 | `/dicas` | Orientações (dicas respiratórias) | Aba | #13 |
 | `/relatar` | Relato de fumaça | Por cima do menu | #12 |
 | `/alertas` | Alertas recebidos | Por cima do menu | #14 |
 | `/configuracoes` | Configurações | Por cima do menu | #20 |
+| `/permissao-localizacao` | Explicação da localização, antes do pedido do celular | Por cima do menu | #20 |
+| `/alerta/:focoId` | Alerta de proximidade, aberto sozinho quando surge um foco perto | Por cima do menu | #21 |
 
 * **Abas:** ficam no menu fixo embaixo, ao alcance do polegar. Cada aba guarda a própria pilha de telas, e tocar na aba atual volta para o início dela.
 * **Telas por cima do menu:** abrem com `context.push(...)` e têm botão de voltar. O relato esconde o menu para a pessoa focar no envio.

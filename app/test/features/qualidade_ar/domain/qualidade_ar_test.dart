@@ -6,7 +6,11 @@ import 'package:queimada_zero/features/qualidade_ar/domain/entities/qualidade_ar
 import 'package:queimada_zero/features/qualidade_ar/domain/repositories/qualidade_ar_repository.dart';
 import 'package:queimada_zero/features/qualidade_ar/domain/usecases/buscar_qualidade_ar.dart';
 
-const _aracaju = Localizacao(cidade: 'Aracaju', latitude: -10.9, longitude: -37);
+const _aracaju = Localizacao(
+  cidade: 'Aracaju',
+  latitude: -10.9,
+  longitude: -37,
+);
 
 class _RepositorioFalso implements QualidadeArRepository {
   _RepositorioFalso(this.resposta);

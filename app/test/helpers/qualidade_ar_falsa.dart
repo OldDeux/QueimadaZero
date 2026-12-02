@@ -1,4 +1,3 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:queimada_zero/core/result.dart';
 import 'package:queimada_zero/features/qualidade_ar/domain/entities/localizacao.dart';

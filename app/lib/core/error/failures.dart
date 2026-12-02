@@ -34,3 +34,33 @@ final class CacheFailure extends Failure {
 final class UnexpectedFailure extends Failure {
   const UnexpectedFailure([super.message = 'Ocorreu um erro inesperado.']);
 }
+
+/// A foto está corrompida ou num formato que o app não lê.
+final class ImagemFailure extends Failure {
+  const ImagemFailure([
+    super.message = 'Não foi possível usar esta foto. Tente tirar outra.',
+  ]);
+}
+
+/// A câmera ou a galeria não abriu, por exemplo sem permissão.
+final class CameraFailure extends Failure {
+  const CameraFailure([
+    super.message = 'Não foi possível adicionar a foto. Tente novamente.',
+  ]);
+}
+
+/// A fila de relatos sem internet chegou ao limite (#29).
+final class FilaCheiaFailure extends Failure {
+  const FilaCheiaFailure([
+    super.message =
+        'Já há relatos demais esperando internet. Conecte-se para enviá-los '
+        'antes de relatar de novo.',
+  ]);
+}
+
+/// Sem permissão de localização ou com o GPS do celular desligado.
+final class LocalizacaoFailure extends Failure {
+  const LocalizacaoFailure([
+    super.message = 'Não foi possível obter sua localização.',
+  ]);
+}

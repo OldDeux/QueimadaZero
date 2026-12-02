@@ -49,6 +49,15 @@ final class CameraFailure extends Failure {
   ]);
 }
 
+/// A fila de relatos sem internet chegou ao limite (#29).
+final class FilaCheiaFailure extends Failure {
+  const FilaCheiaFailure([
+    super.message =
+        'Já há relatos demais esperando internet. Conecte-se para enviá-los '
+        'antes de relatar de novo.',
+  ]);
+}
+
 /// Sem permissão de localização ou com o GPS do celular desligado.
 final class LocalizacaoFailure extends Failure {
   const LocalizacaoFailure([

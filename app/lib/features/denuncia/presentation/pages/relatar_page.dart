@@ -1,13 +1,23 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../../core/result.dart';
+import '../../../../core/router/rotas.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../domain/entities/foto.dart';
+import '../../../localizacao/presentation/providers/localizacao_providers.dart';
 import '../../domain/entities/origem_foto.dart';
+import '../../domain/usecases/fila_relatos.dart';
 import '../providers/denuncia_providers.dart';
+import '../providers/fila_relatos_providers.dart';
 
-/// Fluxo de relato com captura e tratamento da foto.
+/// Fluxo de relato: foto, localização atual e descrição opcional.
+///
+/// "Enviar" guarda o relato na fila (#29), que envia na hora se houver
+/// conexão ou assim que ela voltar.
 class RelatarPage extends ConsumerStatefulWidget {
   const RelatarPage({super.key});
 
@@ -19,6 +29,54 @@ class _RelatarPageState extends ConsumerState<RelatarPage> {
   Foto? _foto;
   bool _ocupado = false;
   String? _erroFoto;
+  bool _enviando = false;
+  String? _erroEnvio;
+  final _descricao = TextEditingController();
+
+  @override
+  void dispose() {
+    _descricao.dispose();
+    super.dispose();
+  }
+
+  Future<void> _enviar() async {
+    final foto = _foto;
+    final posicao = ref.read(posicaoProvider).value;
+    if (foto == null || posicao == null || _enviando) return;
+    setState(() {
+      _enviando = true;
+      _erroEnvio = null;
+    });
+
+    final resultado = await ref.read(enfileirarRelatoProvider)(
+      NovoRelato(
+        foto: foto,
+        latitude: posicao.latitude,
+        longitude: posicao.longitude,
+        descricao: _descricao.text,
+      ),
+    );
+    if (!mounted) return;
+    final String aviso;
+    switch (resultado) {
+      case Failed(:final failure):
+        setState(() {
+          _enviando = false;
+          _erroEnvio = failure.message;
+        });
+        return;
+      case Success(value: ResultadoEnfileirar.jaEnviado):
+        aviso = 'Este relato já tinha sido enviado.';
+      case Success(value: ResultadoEnfileirar.jaNaFila):
+        aviso = 'Este relato já está na fila de envio.';
+      case Success(value: ResultadoEnfileirar.naFila):
+        aviso = 'Relato salvo. Ele será enviado assim que houver internet.';
+    }
+    ref.invalidate(filaRelatosProvider);
+    unawaited(ref.read(enviadorFilaProvider.notifier).enviarAgora());
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(aviso)));
+    context.go(Rotas.relatos);
+  }
 
   Future<void> _capturar(OrigemFoto origem) async {
     if (_ocupado) return;
@@ -52,6 +110,8 @@ class _RelatarPageState extends ConsumerState<RelatarPage> {
   @override
   Widget build(BuildContext context) {
     final tema = Theme.of(context);
+    final posicao = ref.watch(posicaoProvider).value;
+    final podeEnviar = _foto != null && posicao != null && !_enviando;
 
     return Scaffold(
       appBar: AppBar(title: const Text('Estou vendo fumaça')),
@@ -89,7 +149,7 @@ class _RelatarPageState extends ConsumerState<RelatarPage> {
                         SizedBox(width: 12),
                         Expanded(
                           child: Text(
-                            'Você já pode adicionar uma foto. O GPS e o envio ainda estão em desenvolvimento.',
+                            'Sem internet? O relato fica salvo no celular e é enviado quando a conexão voltar.',
                           ),
                         ),
                       ],
@@ -178,56 +238,76 @@ class _RelatarPageState extends ConsumerState<RelatarPage> {
                     ),
                   ),
                   const SizedBox(height: 12),
-                  const _PassoCard(
+                  _PassoCard(
                     titulo: '2. Localização',
                     icone: Icons.location_on_outlined,
-                    conteudo: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Localização ainda não capturada',
-                          style: TextStyle(fontWeight: FontWeight.w700),
-                        ),
-                        SizedBox(height: 6),
-                        Text(
-                          'Quando o GPS estiver disponível, você poderá confirmar o local antes do envio.',
-                        ),
-                      ],
-                    ),
+                    conteudo: posicao == null
+                        ? Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              const Text(
+                                'Localização desligada',
+                                style: TextStyle(fontWeight: FontWeight.w700),
+                              ),
+                              const SizedBox(height: 6),
+                              const Text(
+                                'O relato precisa da sua localização para chegar a quem está perto.',
+                              ),
+                              const SizedBox(height: 8),
+                              OutlinedButton(
+                                onPressed: () =>
+                                    context.push(Rotas.permissaoLocalizacao),
+                                child: const Text('Ativar localização'),
+                              ),
+                            ],
+                          )
+                        : Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text(
+                                'Sua localização atual',
+                                style: TextStyle(fontWeight: FontWeight.w700),
+                              ),
+                              const SizedBox(height: 6),
+                              Text(
+                                'Precisão de cerca de '
+                                '${posicao.precisaoMetros.round()} m.',
+                              ),
+                            ],
+                          ),
                   ),
                   const SizedBox(height: 12),
-                  const _PassoCard(
+                  _PassoCard(
                     titulo: '3. Descrição (opcional)',
                     icone: Icons.edit_note_outlined,
-                    conteudo: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        TextField(
-                          maxLines: 3,
-                          maxLength: 200,
-                          decoration: InputDecoration(
-                            border: OutlineInputBorder(),
-                            hintText: 'Ex.: muita fumaça perto da estrada',
-                          ),
-                        ),
-                        Text(
-                          'O texto preenchido aqui ainda não é salvo.',
-                          style: TextStyle(color: AppColors.cinza),
-                        ),
-                      ],
+                    conteudo: TextField(
+                      controller: _descricao,
+                      maxLines: 3,
+                      maxLength: 200,
+                      decoration: const InputDecoration(
+                        border: OutlineInputBorder(),
+                        hintText: 'Ex.: muita fumaça perto da estrada',
+                      ),
                     ),
                   ),
                   const SizedBox(height: 18),
+                  if (_erroEnvio != null) ...[
+                    Text(
+                      _erroEnvio!,
+                      style: TextStyle(color: tema.colorScheme.error),
+                    ),
+                    const SizedBox(height: 8),
+                  ],
                   FilledButton.icon(
-                    onPressed: null,
+                    onPressed: podeEnviar ? _enviar : null,
                     icon: const Icon(Icons.send_outlined),
-                    label: const Text('Enviar relato (em breve)'),
+                    label: const Text('Enviar relato'),
                   ),
                   const SizedBox(height: 10),
-                  const Text(
-                    'O envio real e a fila para uso sem internet ainda serão implementados.',
+                  Text(
+                    _foto == null ? 'Adicione uma foto para enviar.' : 'Os dados escondidos na foto, como o modelo do celular, são apagados.',
                     textAlign: TextAlign.center,
-                    style: TextStyle(color: AppColors.cinza),
+                    style: const TextStyle(color: AppColors.cinza),
                   ),
                   const SizedBox(height: 20),
                 ],

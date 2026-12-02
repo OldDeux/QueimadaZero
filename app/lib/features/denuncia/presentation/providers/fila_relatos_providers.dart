@@ -1,0 +1,107 @@
+import 'dart:async';
+
+import 'package:connectivity_plus/connectivity_plus.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../../core/usecase/usecase.dart';
+import '../../../focos/data/datasources/focos_demonstracao_datasource.dart';
+import '../../data/datasources/fila_relatos_local_datasource.dart';
+import '../../data/repositories/envio_demonstracao_repository.dart';
+import '../../data/repositories/fila_relatos_repository_impl.dart';
+import '../../domain/entities/relato_pendente.dart';
+import '../../domain/repositories/fila_relatos_repository.dart';
+import '../../domain/usecases/fila_relatos.dart';
+import 'denuncia_providers.dart';
+
+// Fila de relatos sem internet (#29): fonte -> repositório -> caso de uso.
+
+final filaRelatosLocalDataSourceProvider = Provider<FilaRelatosLocalDataSource>(
+  (ref) => const SharedPreferencesFilaRelatosDataSource(),
+);
+
+final filaRelatosRepositoryProvider = Provider<FilaRelatosRepository>(
+  (ref) =>
+      FilaRelatosRepositoryImpl(ref.watch(filaRelatosLocalDataSourceProvider)),
+);
+
+/// Envio ao servidor, ou `null` enquanto não existe.
+///
+/// A implementação real grava no Firestore (#26). Até lá, só o modo de
+/// demonstração envia, e os relatos de verdade esperam na fila.
+final envioRelatosRepositoryProvider = Provider<EnvioRelatosRepository?>((ref) {
+  if (FocosDemonstracaoDataSource.ativa) {
+    return const EnvioDemonstracaoRepository();
+  }
+  return null;
+});
+
+/// Chame ao tocar em "Enviar relato" (#12).
+final enfileirarRelatoProvider = Provider(
+  (ref) => EnfileirarRelato(
+    ref.watch(filaRelatosRepositoryProvider),
+    ref.watch(enviosRepositoryProvider),
+  ),
+);
+
+/// Relatos esperando envio, do mais antigo para o mais novo.
+final filaRelatosProvider = FutureProvider<List<RelatoPendente>>((ref) async {
+  final resultado = await ref.watch(filaRelatosRepositoryProvider).listar();
+  return resultado.getOrThrow();
+});
+
+/// `true` quando o celular está ligado a alguma rede.
+///
+/// Estar numa rede não garante internet; por isso o envio também trata a
+/// falha de rede e tenta de novo depois.
+final conexaoProvider = StreamProvider<bool>((ref) async* {
+  final conectividade = Connectivity();
+  bool online(List<ConnectivityResult> tipos) =>
+      tipos.any((tipo) => tipo != ConnectivityResult.none);
+  yield online(await conectividade.checkConnectivity());
+  yield* conectividade.onConnectivityChanged.map(online);
+});
+
+/// De quanto em quanto tempo a fila tenta de novo, mesmo sem mudar a rede.
+const intervaloReenvio = Duration(minutes: 2);
+
+/// Envia a fila quando a conexão volta, a cada [intervaloReenvio] e quando
+/// alguém chama [EnviadorFila.enviarAgora].
+///
+/// O estado diz se um envio está em andamento.
+final enviadorFilaProvider = NotifierProvider<EnviadorFila, bool>(
+  EnviadorFila.new,
+);
+
+class EnviadorFila extends Notifier<bool> {
+  Future<void> _fila = Future.value();
+
+  @override
+  bool build() {
+    ref.listen(conexaoProvider, (anterior, atual) {
+      if (atual.value == true && anterior?.value != true) enviarAgora();
+    }, fireImmediately: true);
+    final timer = Timer.periodic(intervaloReenvio, (_) => enviarAgora());
+    ref.onDispose(timer.cancel);
+    return false;
+  }
+
+  /// Um envio por vez, para dois gatilhos seguidos não mandarem o mesmo
+  /// relato duas vezes.
+  Future<void> enviarAgora() => _fila = _fila.then((_) => _enviar());
+
+  Future<void> _enviar() async {
+    if (!ref.mounted) return;
+    final envio = ref.read(envioRelatosRepositoryProvider);
+    if (envio == null || ref.read(conexaoProvider).value == false) return;
+
+    state = true;
+    await EnviarFila(
+      ref.read(filaRelatosRepositoryProvider),
+      envio,
+      ref.read(enviosRepositoryProvider),
+    )(const NoParams());
+    if (!ref.mounted) return;
+    state = false;
+    ref.invalidate(filaRelatosProvider);
+  }
+}

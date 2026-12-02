@@ -4,6 +4,15 @@ Registro das alterações realizadas no projeto **QueimadaZero**.
 
 O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [0.22.2] - 2026-12-02
+
+Testes automatizados (#30).
+
+### Adicionado
+
+* Teste do timeout do INPE: a consulta que demora demais vira `NetworkException`. O `FocosInpeDataSource` aceita um `limite` menor só para o teste.
+* `docs/testes-automatizados.md`, com os testes de cada um dos 5 cenários da #30.
+
 ## [0.22.1] - 2026-12-02
 
 Limite da foto do relato (#27).

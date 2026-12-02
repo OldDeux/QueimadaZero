@@ -11,9 +11,11 @@ Configuração do Firebase (#8).
 ### Adicionado
 
 * Inicialização do Firebase Core no Android e na Web, com o plugin Google Services no Gradle para o Android.
-* Regras locais do Firestore para criar denúncias com Auth anônimo, sem UID no documento e com validação do formato do hash.
+* SDK nativo do Firebase Cloud Messaging incluído no build Android.
+* Regras do Firestore para criar denúncias com Auth anônimo, sem UID no documento e com validação do formato do hash.
 * Foto opcional de até 500 KiB em bytes no Firestore, com exclusão do campo dos índices, para manter o projeto no plano Spark.
-* 7 testes no emulador de Auth e Firestore, cobrindo sessão anônima, hash, UID e os limites da foto.
+* Comparação do hash da denúncia com o SHA-256 dos bytes quando há foto.
+* 8 testes no emulador de Auth e Firestore, cobrindo sessão anônima, hash, UID e os limites da foto.
 * Auth anônimo habilitado e Firestore configurado na região de São Paulo. As regras e os índices foram publicados e validados com dados fictícios, removidos após o teste.
 
 ---

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { before, test } from 'node:test';
 
 const projeto = 'demo-queimadazero';
@@ -55,19 +55,32 @@ test('recusa documento que inclui UID', async () => {
   assert.equal(await criar({ ...campos, uid: { stringValue: 'uid-ficticio' } }, token), 403);
 });
 
-test('preserva os bytes da foto no limite de 500 KiB', async () => {
-  const bytesValue = Buffer.alloc(limiteFoto, 0x5a).toString('base64');
-  const resposta = await enviarDenuncia({ ...campos, foto: { bytesValue } }, token);
+function camposComFoto(bytes) {
+  return {
+    ...campos,
+    hash: { stringValue: createHash('sha256').update(bytes).digest('hex') },
+    foto: { bytesValue: bytes.toString('base64') },
+  };
+}
+
+test('preserva os bytes da foto no limite de 500 KiB quando o hash corresponde', async () => {
+  const denuncia = camposComFoto(Buffer.alloc(limiteFoto, 0x5a));
+  const resposta = await enviarDenuncia(denuncia, token);
   assert.equal(resposta.status, 200);
-  assert.equal((await resposta.json()).fields.foto.bytesValue, bytesValue);
+  assert.equal((await resposta.json()).fields.foto.bytesValue, denuncia.foto.bytesValue);
+});
+
+test('recusa hash bem formado que corresponde a outra foto', async () => {
+  const denuncia = camposComFoto(Buffer.from('foto original'));
+  denuncia.foto.bytesValue = Buffer.from('foto alterada').toString('base64');
+  assert.equal(await criar(denuncia, token), 403);
 });
 
 test('recusa foto acima de 500 KiB', async () => {
-  const bytesValue = Buffer.alloc(limiteFoto + 1).toString('base64');
-  assert.equal(await criar({ ...campos, foto: { bytesValue } }, token), 403);
+  assert.equal(await criar(camposComFoto(Buffer.alloc(limiteFoto + 1)), token), 403);
 });
 
 test('recusa foto vazia ou enviada como texto', async () => {
-  assert.equal(await criar({ ...campos, foto: { bytesValue: '' } }, token), 403);
+  assert.equal(await criar(camposComFoto(Buffer.alloc(0)), token), 403);
   assert.equal(await criar({ ...campos, foto: { stringValue: 'foto' } }, token), 403);
 });

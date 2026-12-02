@@ -193,7 +193,9 @@ Essa é uma compilação **de debug**, destinada a testes e demonstrações, nã
 
 O Firebase Core é inicializado no Android e na Web. O Android usa `app/android/app/google-services.json`, e o Flutter usa `app/lib/firebase_options.dart`. Use as configurações de cliente do projeto da equipe e mantenha as credenciais administrativas fora do repositório.
 
-O projeto usa o plano Spark. As regras do Firestore permitem criar denúncias com uma sessão anônima e validam o formato do hash. O documento guarda os dados da denúncia sem o UID, com uma foto opcional de até 500 KiB em bytes. A foto fica fora dos índices.
+O build Android inclui o SDK nativo do Firebase Cloud Messaging (FCM) pelo Gradle.
+
+O projeto usa o plano Spark. As regras do Firestore permitem criar denúncias com uma sessão anônima e validam o formato do hash. Quando há foto, as regras também verificam se o hash é o SHA-256 dos bytes enviados. O documento guarda os dados da denúncia sem o UID, com uma foto opcional de até 500 KiB em bytes. A foto fica fora dos índices.
 
 Para testar as regras, use o Firebase CLI, o Java e o Node.js na máquina local. Na raiz do repositório:
 

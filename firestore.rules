@@ -16,11 +16,14 @@ service cloud.firestore {
         && dados.localizacao is latlng
         && dados.registradaEm is timestamp
         && (!('descricao' in dados) || dados.descricao is string)
-        && (!('foto' in dados) || fotoValida(dados.foto));
+        && (!('foto' in dados) || fotoValida(dados.foto, dados.hash));
     }
 
-    function fotoValida(foto) {
-      return foto is bytes && foto.size() > 0 && foto.size() <= 500 * 1024;
+    function fotoValida(foto, hash) {
+      return foto is bytes
+        && foto.size() > 0
+        && foto.size() <= 500 * 1024
+        && hashing.sha256(foto).toHexString().lower() == hash;
     }
   }
 }

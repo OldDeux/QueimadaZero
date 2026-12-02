@@ -48,3 +48,8 @@ kotlin {
 flutter {
     source = "../.."
 }
+
+dependencies {
+    // Usa a versão definida pelo Firebase BoM de firebase_core no runtime.
+    runtimeOnly("com.google.firebase:firebase-messaging")
+}

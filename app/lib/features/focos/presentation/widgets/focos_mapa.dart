@@ -1,3 +1,4 @@
+import 'package:dio_cache_interceptor/dio_cache_interceptor.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_map_heatmap/flutter_map_heatmap.dart';
@@ -11,6 +12,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../denuncia/domain/entities/relato_fumaca.dart';
 import '../../../denuncia/presentation/providers/relatos_providers.dart';
 import '../../../localizacao/presentation/providers/localizacao_providers.dart';
+import '../../data/datasources/mapa_salvo.dart';
 import '../../domain/entities/area_busca.dart';
 import '../../domain/entities/focos_ativos.dart';
 import '../../domain/entities/foco.dart';
@@ -32,11 +34,18 @@ double pesoDoRisco(NivelRisco risco) => switch (risco) {
 const urlMapaBase = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 const userAgentPackageName = 'com.example.queimada_zero';
 
+/// Onde ficam guardados os pedaços do mapa já vistos (#19). O `main` abre
+/// e passa por override; sem ele, o mapa só funciona com internet.
+final mapaSalvoProvider = Provider<CacheStore?>((ref) => null);
+
 /// Fonte dos quadrinhos do mapa. Nos testes, troque por uma que não acessa
 /// a rede.
-final tileProviderProvider = Provider<TileProvider>(
-  (ref) => NetworkTileProvider(),
-);
+final tileProviderProvider = Provider<TileProvider>((ref) {
+  final store = ref.watch(mapaSalvoProvider);
+  return store == null
+      ? NetworkTileProvider()
+      : tileProviderComMapaSalvo(store);
+});
 
 /// Mapa dos focos ativos (#11): mapa de calor e marcadores agrupados,
 /// coloridos pela prioridade (#23).

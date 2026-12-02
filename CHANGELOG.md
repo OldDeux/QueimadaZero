@@ -16,6 +16,20 @@ Fumaça estimada pelo vento (#25).
 * Faixa da fumaça no mapa, "fumaça estimada a" na lista e o vento usado no aviso dos focos salvos.
 * 20 testes: estimativa, vento da Open-Meteo, cache do vento, alerta e tela.
 
+## [0.24.0] - 2026-12-02
+
+Mapa sem internet (#19).
+
+### Adicionado
+
+* Os pedaços do mapa já vistos ficam guardados no celular por até 30 dias e abrem sem internet ou com o servidor fora do ar. Com internet, o app confere os vencidos com a ETag, como pede a política do OpenStreetMap. A regra está em `docs/mapa-offline.md`.
+* Pacotes `flutter_map_cache`, `dio`, `dio_cache_interceptor`, `http_cache_hive_store` e `path_provider`.
+* 5 testes do mapa salvo.
+
+### Alterado
+
+* O `main` abre o mapa salvo antes do app. Se não conseguir, o mapa funciona só com internet.
+
 ## [0.22.2] - 2026-12-02
 
 Testes automatizados (#30).

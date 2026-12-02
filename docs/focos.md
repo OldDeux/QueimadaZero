@@ -56,13 +56,12 @@ Só a última área consultada fica salva. O cache completo, com leitura offline
 
 A tela inicial mostra os focos de dois jeitos, trocados pelo seletor "Mapa / Lista" no topo. O mapa abre primeiro.
 
-* **Mapa (#11):** mapa do OpenStreetMap com o mapa de calor (gradiente `AppColors.mapaDeCalor`) e os marcadores agrupados. A cor do marcador segue a prioridade ([`prioridade-focos.md`](prioridade-focos.md)). Tocar num foco mostra o município, a distância, o risco, a hora e a prioridade. A fonte e o aviso de dados salvos ficam no topo do mapa, e o crédito do OpenStreetMap, exigido pela política de uso, fica no canto.
+* **Mapa (#11):** mapa do OpenStreetMap com o mapa de calor (gradiente `AppColors.mapaDeCalor`) e os marcadores agrupados. A cor do marcador segue a prioridade ([`prioridade-focos.md`](prioridade-focos.md)). Tocar num foco mostra o município, a distância, o risco, a hora e a prioridade. A fonte e o aviso de dados salvos ficam no topo do mapa, e o crédito do OpenStreetMap, exigido pela política de uso, fica no canto. Os pedaços do mapa já vistos abrem sem internet ([`mapa-offline.md`](mapa-offline.md)).
 * **Lista:** "Focos perto de você", com município, distância, risco, hora da detecção e prioridade, do mais importante ao menos importante. É o caminho acessível para quem usa leitor de tela.
 
 Os dois usam os mesmos estados (carregando, erro, dados salvos e localização desligada) e a mesma ordem, vinda do `priorizarFocosProvider`.
 
 ## Para as outras issues
 
-* **#19 (mapa offline):** troque o `tileProviderProvider` por um que leia os quadrinhos baixados. Nos testes, o `TileProviderFalso` evita acessar a rede.
 * **#18 (cache):** troque o `SharedPreferencesFocosDataSource` pelo banco local, mantendo o contrato `FocosLocalDataSource`.
 * **Para testar sem um foco real perto**, use o modo de demonstração descrito em [`alertas.md`](alertas.md).

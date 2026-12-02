@@ -109,6 +109,7 @@ Os principais arquivos de documentação são:
 * `docs/prioridade-focos.md` — prioridade dos focos: fórmula, pesos e fatores;
 * `docs/fumaca-vento.md` — fumaça estimada pelo vento quando o INPE não atualiza;
 * `docs/foto-relato.md` — foto do relato (compressão e remoção do EXIF) e envio sem duplicar;
+* `docs/mapa-offline.md` — mapa sem internet: o que fica salvo e por que não há download de região;
 * `docs/testes-automatizados.md` — os testes de cada cenário da #30 e como eles evitam a rede;
 * `CHANGELOG.md` — registro das alterações feitas no projeto.
 

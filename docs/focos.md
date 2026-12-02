@@ -46,6 +46,8 @@ O INPE informa o risco de fogo de 0 a 1. O app usa as faixas do próprio INPE:
 
 Antes de mostrar o erro, o repositório tenta a **última busca salva**. Ela é usada se a posição atual estiver a até 15 km do centro da busca salva. Nesse caso, a tela mostra os focos com o aviso "Não foi possível atualizar. Mostrando os focos salvos", com a hora em que foram obtidos.
 
+Com os focos salvos, a fumaça é estimada pelo vento guardado na última consulta ([`fumaca-vento.md`](fumaca-vento.md)).
+
 Sem busca salva, a tela mostra o estado de erro do `AsyncValueView` ("Você está offline" ou "Algo deu errado") com o botão "Tentar novamente".
 
 Só a última área consultada fica salva. O cache completo, com leitura offline first, é da issue #18.

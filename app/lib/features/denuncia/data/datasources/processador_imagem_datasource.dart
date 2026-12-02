@@ -24,13 +24,17 @@ class ImagePackageProcessador implements ProcessadorImagemDataSource {
 /// fica bem menor que os 4000 px de uma câmera de celular.
 const ladoMaximoPx = 1600;
 
-/// Tamanho que a foto deve ter no máximo, para enviar rápido com internet
-/// fraca. Se ficar maior, a qualidade do JPEG diminui.
+/// Tamanho máximo da foto pronta, para enviar rápido com internet fraca. As
+/// regras do Firestore (#8) recusam fotos maiores.
 const tamanhoAlvoBytes = 500 * 1024;
 
 /// Qualidades do JPEG, tentadas em ordem até a foto caber no
-/// [tamanhoAlvoBytes]. A última é usada mesmo que não caiba.
+/// [tamanhoAlvoBytes].
 const qualidadesJpeg = [80, 70, 60, 50];
+
+/// Quanto o lado da foto encolhe a cada tentativa, quando nem a última
+/// qualidade cabe no [tamanhoAlvoBytes].
+const fatorReducao = 0.8;
 
 /// Comprime a foto e devolve um JPEG sem metadados.
 ///
@@ -39,6 +43,8 @@ const qualidadesJpeg = [80, 70, 60, 50];
 /// 2. Reduz o lado maior para [ladoMaximoPx].
 /// 3. Apaga todo o EXIF: localização, data, modelo do celular e miniatura.
 /// 4. Gera o JPEG, baixando a qualidade até caber no [tamanhoAlvoBytes].
+/// 5. Se nem a última qualidade couber, reduz a foto em [fatorReducao] até
+///    caber. A foto pronta nunca passa do [tamanhoAlvoBytes].
 ///
 /// É uma função de alto nível para rodar no `compute`.
 Foto processarFoto(Uint8List original) {
@@ -72,10 +78,22 @@ Foto processarFoto(Uint8List original) {
     ..iccProfile = null
     ..textData = null;
 
-  late Uint8List bytes;
   for (final qualidade in qualidadesJpeg) {
-    bytes = img.encodeJpg(imagem, quality: qualidade);
-    if (bytes.length <= tamanhoAlvoBytes) break;
+    final bytes = img.encodeJpg(imagem, quality: qualidade);
+    if (bytes.length <= tamanhoAlvoBytes) return _foto(bytes, imagem);
   }
-  return Foto(bytes: bytes, largura: imagem.width, altura: imagem.height);
+
+  while (true) {
+    imagem = img.copyResize(
+      imagem,
+      width: (imagem.width * fatorReducao).round(),
+      height: (imagem.height * fatorReducao).round(),
+      interpolation: img.Interpolation.average,
+    );
+    final bytes = img.encodeJpg(imagem, quality: qualidadesJpeg.last);
+    if (bytes.length <= tamanhoAlvoBytes) return _foto(bytes, imagem);
+  }
 }
+
+Foto _foto(Uint8List bytes, img.Image imagem) =>
+    Foto(bytes: bytes, largura: imagem.width, altura: imagem.height);

@@ -4,7 +4,7 @@ Registro das alterações realizadas no projeto **QueimadaZero**.
 
 O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
-## [0.23.0] - 2026-12-01
+## [0.23.0] - 2026-12-02
 
 Configuração do Firebase (#8).
 
@@ -20,6 +20,24 @@ Configuração do Firebase (#8).
 * Auth anônimo habilitado e Firestore configurado na região de São Paulo. As regras e os índices foram publicados e validados com dados fictícios, removidos após o teste.
 
 ---
+
+## [0.22.2] - 2026-12-02
+
+Testes automatizados (#30).
+
+### Adicionado
+
+* Teste do timeout do INPE: a consulta que demora demais vira `NetworkException`. O `FocosInpeDataSource` aceita um `limite` menor só para o teste.
+* `docs/testes-automatizados.md`, com os testes de cada um dos 5 cenários da #30.
+
+## [0.22.1] - 2026-12-02
+
+Limite da foto do relato (#27).
+
+### Corrigido
+
+* A foto tratada nunca passa de 500 KiB. Antes, se nem a qualidade 50 coubesse, ela era usada assim mesmo, e as regras do Firestore (#8) recusariam o envio. Agora o lado da foto encolhe 20% por vez até caber.
+* 1 teste com uma foto cheia de detalhes, que não cabe só baixando a qualidade.
 
 ## [0.22.0] - 2026-12-01
 

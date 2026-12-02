@@ -4,6 +4,15 @@ Registro das alterações realizadas no projeto **QueimadaZero**.
 
 O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [0.22.1] - 2026-12-02
+
+Limite da foto do relato (#27).
+
+### Corrigido
+
+* A foto tratada nunca passa de 500 KiB. Antes, se nem a qualidade 50 coubesse, ela era usada assim mesmo, e as regras do Firestore (#8) recusariam o envio. Agora o lado da foto encolhe 20% por vez até caber.
+* 1 teste com uma foto cheia de detalhes, que não cabe só baixando a qualidade.
+
 ## [0.22.0] - 2026-12-01
 
 Fila de relatos sem internet (#29).

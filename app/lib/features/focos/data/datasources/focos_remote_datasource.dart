@@ -23,9 +23,12 @@ abstract interface class FocosRemoteDataSource {
 /// A consulta pede só o retângulo em volta da [AreaBusca], para não baixar
 /// os focos do Brasil inteiro.
 class FocosInpeDataSource implements FocosRemoteDataSource {
-  FocosInpeDataSource(this._client);
+  FocosInpeDataSource(this._client, {this.limite = timeout});
 
   final http.Client _client;
+
+  /// Tempo máximo de espera pela resposta. Os testes usam um menor.
+  final Duration limite;
 
   static const timeout = Duration(seconds: 15);
 
@@ -58,7 +61,7 @@ class FocosInpeDataSource implements FocosRemoteDataSource {
   Future<List<Foco>> buscarFocos(AreaBusca area) async {
     final http.Response resposta;
     try {
-      resposta = await _client.get(consulta(area)).timeout(timeout);
+      resposta = await _client.get(consulta(area)).timeout(limite);
     } on TimeoutException {
       throw const NetworkException('O INPE demorou demais para responder.');
     } on http.ClientException {

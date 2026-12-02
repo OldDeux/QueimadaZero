@@ -1,5 +1,8 @@
 /// Caminhos das telas do app. Use sempre estas constantes, nunca o texto.
 abstract final class Rotas {
+  /// Tela de entrada, com o nome (#9). Aparece até a pessoa entrar.
+  static const entrar = '/entrar';
+
   // Abas do menu inferior.
   static const mapa = '/mapa';
   static const relatos = '/relatos';

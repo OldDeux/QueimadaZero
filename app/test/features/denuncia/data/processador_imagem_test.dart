@@ -70,6 +70,30 @@ void main() {
     expect(foto.tamanhoBytes, lessThan(original.length));
   });
 
+  test('foto cheia de detalhes encolhe até caber em 500 KiB', () {
+    // Ruído não comprime: na qualidade 50 e com 1600 px passa de 500 KiB.
+    final ruido = img.Image(width: 1600, height: 1200);
+    var semente = 7;
+    for (final pixel in ruido) {
+      semente = (semente * 1103515245 + 12345) & 0x7fffffff;
+      pixel
+        ..r = semente & 0xff
+        ..g = (semente >> 8) & 0xff
+        ..b = (semente >> 16) & 0xff;
+    }
+    final original = img.encodeJpg(ruido, quality: 95);
+    expect(
+      img.encodeJpg(ruido, quality: qualidadesJpeg.last).length,
+      greaterThan(tamanhoAlvoBytes),
+    );
+
+    final foto = processarFoto(original);
+
+    expect(foto.tamanhoBytes, lessThanOrEqualTo(tamanhoAlvoBytes));
+    expect(foto.largura, lessThan(1600));
+    expect(foto.largura / foto.altura, closeTo(4 / 3, 0.01));
+  });
+
   test('aplica a rotação antes de apagar o EXIF', () {
     // Orientação 6: o celular estava em pé e a foto precisa girar 90°.
     final foto = processarFoto(

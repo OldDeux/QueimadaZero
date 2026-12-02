@@ -2,6 +2,7 @@ import '../../../../core/result.dart';
 import '../../../../core/usecase/usecase.dart';
 import '../../../focos/domain/entities/foco.dart';
 import '../../../focos/domain/usecases/classificar_prioridade.dart';
+import '../../../focos/domain/usecases/estimar_fumaca.dart';
 import '../../../localizacao/domain/entities/posicao.dart';
 import '../../../../core/geo/distancia.dart';
 import '../entities/alerta_proximidade.dart';
@@ -13,6 +14,7 @@ final class VerificarProximidadeParams {
     required this.focos,
     this.raioKm = VerificarProximidade.raioPadraoKm,
     this.contexto = _semDadosExtras,
+    this.fumaca = const {},
   });
 
   final Posicao posicao;
@@ -22,6 +24,10 @@ final class VerificarProximidadeParams {
   /// Monta o contexto da prioridade de cada foco. Por padrão, só com a
   /// distância.
   final ContextoPrioridade Function(Foco foco, double distanciaKm) contexto;
+
+  /// Fumaça estimada pelo vento, pelo id do foco (#25). Quando o foco tem
+  /// estimativa, a distância é até a área de fumaça.
+  final Map<String, FumacaEstimada> fumaca;
 
   static ContextoPrioridade _semDadosExtras(Foco _, double distanciaKm) =>
       ContextoPrioridade(distanciaKm: distanciaKm);
@@ -63,12 +69,18 @@ class VerificarProximidade
     final pontuacoes = <String, double>{};
     for (final foco in params.focos) {
       if (jaAlertados.contains(foco.id)) continue;
-      final distancia = distanciaEmKm(
-        params.posicao.latitude,
-        params.posicao.longitude,
-        foco.latitude,
-        foco.longitude,
-      );
+      final estimada = params.fumaca[foco.id];
+      final distancia =
+          estimada?.distanciaAte(
+            params.posicao.latitude,
+            params.posicao.longitude,
+          ) ??
+          distanciaEmKm(
+            params.posicao.latitude,
+            params.posicao.longitude,
+            foco.latitude,
+            foco.longitude,
+          );
       if (distancia > params.raioKm) continue;
       final prioridade = ClassificarPrioridade.classificar(
         foco,
@@ -83,6 +95,7 @@ class VerificarProximidade
           recebidoEm: agora,
           local: foco.local,
           prioridade: prioridade.nivel,
+          fumacaEstimada: estimada != null,
         ),
       );
     }

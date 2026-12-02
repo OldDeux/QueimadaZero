@@ -73,6 +73,7 @@ class _Mapa extends ConsumerWidget {
     final distanciaAte = ref.watch(distanciaAtePessoaProvider);
     final semFoco = ref.watch(relatosAgrupadosProvider).value?.semFoco ?? [];
     final raio = (area?.raioKm ?? AreaBusca.raioPadraoKm).round();
+    final fumaca = ref.watch(fumacaEstimadaProvider).values;
 
     return Stack(
       children: [
@@ -90,6 +91,23 @@ class _Mapa extends ConsumerWidget {
               userAgentPackageName: userAgentPackageName,
               tileProvider: ref.watch(tileProviderProvider),
             ),
+            // Para onde o vento levou a fumaça quando o INPE não atualizou
+            // (#25): uma faixa do foco até a ponta estimada.
+            if (fumaca.isNotEmpty)
+              PolylineLayer(
+                polylines: [
+                  for (final estimada in fumaca)
+                    Polyline(
+                      points: [
+                        LatLng(estimada.foco.latitude, estimada.foco.longitude),
+                        LatLng(estimada.latitude, estimada.longitude),
+                      ],
+                      strokeWidth: 14,
+                      color: AppColors.cinza.withValues(alpha: 0.45),
+                      strokeCap: StrokeCap.round,
+                    ),
+                ],
+              ),
             if (itens.isNotEmpty)
               HeatMapLayer(
                 heatMapDataSource: InMemoryHeatMapDataSource(
@@ -314,7 +332,7 @@ void _mostrarDetalhes(BuildContext context, FocoPriorizado item) {
         contentPadding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
         title: Text(foco.local ?? 'Município não informado'),
         subtitle: Text(
-          '${Formatacao.distancia(item.distanciaKm)} · '
+          '${rotuloDistancia(item)} · '
           'risco ${foco.risco.rotulo.toLowerCase()}\n'
           'Detectado ${Formatacao.dia(foco.detectadoEm).toLowerCase()}'
           '${item.relatos > 0 ? '\n${rotuloRelatos(item.relatos)} de fumaça' : ''}',

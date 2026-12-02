@@ -30,16 +30,6 @@ void main() {
     expect(find.text('Estou vendo fumaça'), findsOneWidget);
   });
 
-  testWidgets('o atalho da Home abre os alertas de proximidade', (
-    tester,
-  ) async {
-    await _abrirApp(tester);
-
-    await tester.tap(find.text('Alertas de proximidade'));
-    await tester.pumpAndSettle();
-    expect(_titulo('Alertas'), findsOneWidget);
-  });
-
   testWidgets('o menu inferior troca entre as 4 abas', (tester) async {
     await _abrirApp(tester);
 

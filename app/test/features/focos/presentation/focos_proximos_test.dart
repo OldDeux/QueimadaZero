@@ -18,6 +18,7 @@ import 'package:queimada_zero/features/focos/presentation/widgets/focos_mapa.dar
 import 'package:queimada_zero/features/localizacao/presentation/providers/localizacao_providers.dart';
 import 'package:queimada_zero/main.dart';
 
+import '../../../helpers/qualidade_ar_falsa.dart';
 import '../../alertas/fakes.dart';
 import '../../localizacao/fakes.dart';
 import '../mapa_falso.dart';
@@ -71,6 +72,7 @@ Future<void> _abrirApp(
         alertasLocalDataSourceProvider.overrideWithValue(AlertasEmMemoria()),
         focosRepositoryProvider.overrideWithValue(repositorio),
         tileProviderProvider.overrideWithValue(TileProviderFalso()),
+        qualidadeArFalsa,
         if (relatos != null)
           relatosRepositoryProvider.overrideWithValue(_Relatos(relatos)),
       ],
@@ -140,11 +142,19 @@ void main() {
       ),
     );
 
+    // Com o card de qualidade do ar no topo, o segundo foco pode ficar
+    // abaixo da dobra.
     expect(find.text('Alta'), findsOne);
-    expect(find.text('Baixa'), findsOne);
+    expect(find.text('Baixa', skipOffstage: false), findsOne);
     expect(
       tester.getTopLeft(find.text('Lauro de Freitas, BA')).dy,
-      lessThan(tester.getTopLeft(find.text('Município não informado')).dy),
+      lessThan(
+        tester
+            .getTopLeft(
+              find.text('Município não informado', skipOffstage: false),
+            )
+            .dy,
+      ),
     );
   });
 

@@ -26,15 +26,26 @@ class _RepositorioFalso implements QualidadeArRepository {
 }
 
 void main() {
-  test('o nível segue as faixas do US AQI', () {
+  test('o índice vira um dos 5 níveis do protótipo', () {
     expect(NivelQualidadeAr.doIndice(0), NivelQualidadeAr.boa);
     expect(NivelQualidadeAr.doIndice(50), NivelQualidadeAr.boa);
     expect(NivelQualidadeAr.doIndice(51), NivelQualidadeAr.moderada);
     expect(NivelQualidadeAr.doIndice(100), NivelQualidadeAr.moderada);
-    expect(NivelQualidadeAr.doIndice(150), NivelQualidadeAr.ruimParaSensiveis);
-    expect(NivelQualidadeAr.doIndice(200), NivelQualidadeAr.ruim);
-    expect(NivelQualidadeAr.doIndice(300), NivelQualidadeAr.muitoRuim);
-    expect(NivelQualidadeAr.doIndice(301), NivelQualidadeAr.perigosa);
+    expect(NivelQualidadeAr.doIndice(101), NivelQualidadeAr.ruim);
+    expect(NivelQualidadeAr.doIndice(150), NivelQualidadeAr.ruim);
+    expect(NivelQualidadeAr.doIndice(200), NivelQualidadeAr.muitoRuim);
+    expect(NivelQualidadeAr.doIndice(201), NivelQualidadeAr.pessima);
+    expect(NivelQualidadeAr.doIndice(500), NivelQualidadeAr.pessima);
+  });
+
+  test('os nomes são os mesmos da escala do protótipo', () {
+    expect(NivelQualidadeAr.values.map((n) => n.rotulo), [
+      'Boa',
+      'Moderada',
+      'Ruim',
+      'Muito ruim',
+      'Péssima',
+    ]);
   });
 
   test('busca a qualidade do ar da localização informada', () async {

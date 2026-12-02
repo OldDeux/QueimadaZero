@@ -10,21 +10,22 @@ Home com o card de qualidade do ar (#10).
 
 ### Adicionado
 
-* Feature `qualidade_ar` completa na Clean Architecture: entidade `QualidadeAr` com as faixas do US AQI, caso de uso `BuscarQualidadeAr`, fonte de dados da Open-Meteo (CAMS) com timeout de 10 segundos e repositório que converte as falhas de rede e de servidor.
-* Card na Home com a "cor do céu" da cidade conforme o índice: verde para o ar bom, indo para o laranja, o vermelho e o escuro conforme o ar piora, com o índice, o nível e uma orientação curta.
+* Feature `qualidade_ar` completa na Clean Architecture: entidade `QualidadeAr` com 5 níveis (Boa, Moderada, Ruim, Muito ruim e Péssima), caso de uso `BuscarQualidadeAr`, fonte de dados da Open-Meteo (CAMS) com timeout de 10 segundos e repositório que converte as falhas de rede e de servidor.
+* Card branco no topo da Home com "QUALIDADE DO AR · ARACAJU", ícone na cor do nível, nome do nível, índice AQI à direita, escala com as 5 faixas marcando a atual e o horário da atualização. O verde só aparece para o ar bom.
 * Estados do card: carregando, dado atual com o horário da medição, dado salvo com o horário quando a atualização falha, e erro amigável com "Tentar novamente".
-* Botão "Alertas de proximidade" na Home, para chegar ao alerta em até 2 toques.
-* Pacote `http` 1.6.0.
-* Testes das faixas do AQI, da fonte de dados (resposta, erro HTTP, formato inesperado, sem conexão e timeout), do repositório, do contraste das cores do céu e dos estados do card.
+* Logo e nome "QueimadaZero" no topo da Home.
+* Testes dos níveis, da fonte de dados (resposta, erro HTTP, formato inesperado, sem conexão e timeout), do repositório, do contraste das cores e dos estados do card.
 
 ### Alterado
 
-* A Home passa a rolar, com o botão "Estou vendo fumaça" fixo embaixo, ao alcance do polegar.
+* Na Home, o card de qualidade do ar fica acima do mapa e da lista, com o botão "Estou vendo fumaça" fixo embaixo.
+* O aviso "Ative a localização" rola quando a tela é baixa, para não cortar.
 * Os testes que abrem o app inteiro usam uma qualidade do ar falsa, para não depender da internet.
 
 ### Observações
 
-* A localização é fixa em Aracaju até a geolocalização (#20). O cache em disco é da issue #18 e a atualização a cada 5 minutos, da #17.
+* A localização do card é fixa em Aracaju até ligar com a geolocalização (#20). O cache em disco é da issue #18 e a atualização a cada 5 minutos, da #17.
+* O alerta de proximidade continua a 2 toques pelo sino do topo.
 
 ---
 

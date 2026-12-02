@@ -1,17 +1,17 @@
-/// Faixas do índice de qualidade do ar (US AQI), da melhor para a pior.
+/// Níveis de qualidade do ar, da melhor para a pior.
+///
+/// São os 5 níveis e nomes do protótipo e do IQAr brasileiro. O número vem
+/// da Open-Meteo no padrão US AQI, então as faixas abaixo convertem o índice
+/// para esses 5 níveis.
 enum NivelQualidadeAr {
   boa('Boa', 'Pode fazer atividades ao ar livre normalmente.'),
   moderada(
     'Moderada',
-    'Quem tem asma ou outra doença respiratória deve evitar esforço longo.',
-  ),
-  ruimParaSensiveis(
-    'Ruim para grupos sensíveis',
-    'Crianças, idosos e quem tem doença respiratória devem ficar em casa.',
+    'Quem tem problema respiratório pode sentir desconforto.',
   ),
   ruim('Ruim', 'Evite atividades ao ar livre e feche as janelas.'),
   muitoRuim('Muito ruim', 'Fique em casa e use máscara PFF2 se precisar sair.'),
-  perigosa('Perigosa', 'Não saia de casa. Procure ajuda se tiver falta de ar.');
+  pessima('Péssima', 'Não saia de casa. Procure ajuda se tiver falta de ar.');
 
   const NivelQualidadeAr(this.rotulo, this.orientacao);
 
@@ -20,14 +20,13 @@ enum NivelQualidadeAr {
   /// O que fazer nesse nível, em uma frase curta.
   final String orientacao;
 
-  /// Faixa do índice segundo a tabela do US AQI.
+  /// Converte o índice US AQI (0 a 500) para um dos 5 níveis.
   static NivelQualidadeAr doIndice(int indice) {
     if (indice <= 50) return boa;
     if (indice <= 100) return moderada;
-    if (indice <= 150) return ruimParaSensiveis;
-    if (indice <= 200) return ruim;
-    if (indice <= 300) return muitoRuim;
-    return perigosa;
+    if (indice <= 150) return ruim;
+    if (indice <= 200) return muitoRuim;
+    return pessima;
   }
 }
 

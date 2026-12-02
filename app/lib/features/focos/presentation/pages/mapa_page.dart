@@ -41,10 +41,7 @@ class MapaPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final visualizacao = ref.watch(visualizacaoFocosProvider);
     return Scaffold(
-      appBar: AppBar(
-        title: const _Marca(),
-        actions: const [AcoesTopo()],
-      ),
+      appBar: AppBar(title: const _Marca(), actions: const [AcoesTopo()]),
       body: SafeArea(
         child: Column(
           children: [
@@ -105,43 +102,48 @@ class _Marca extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final estilo = Theme.of(context).appBarTheme.titleTextStyle;
+    // Em celular estreito, o logo e o nome encolhem em vez de cortar.
     return Semantics(
       label: 'QueimadaZero',
       excludeSemantics: true,
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const DecoratedBox(
-            decoration: BoxDecoration(
-              color: AppColors.laranja,
-              borderRadius: BorderRadius.all(Radius.circular(10)),
-            ),
-            child: Padding(
-              padding: EdgeInsets.all(6),
-              child: Icon(
-                Icons.local_fire_department_outlined,
-                color: AppColors.branco,
-                size: 22,
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: Alignment.centerLeft,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const DecoratedBox(
+              decoration: BoxDecoration(
+                color: AppColors.laranja,
+                borderRadius: BorderRadius.all(Radius.circular(10)),
+              ),
+              child: Padding(
+                padding: EdgeInsets.all(6),
+                child: Icon(
+                  Icons.local_fire_department_outlined,
+                  color: AppColors.branco,
+                  size: 22,
+                ),
               ),
             ),
-          ),
-          const SizedBox(width: 10),
-          Text.rich(
-            TextSpan(
-              children: [
-                const TextSpan(text: 'Queimada'),
-                TextSpan(
-                  text: 'Zero',
-                  style: TextStyle(
-                    color: AppColors.laranjaEscuro,
-                    fontWeight: estilo?.fontWeight,
+            const SizedBox(width: 10),
+            Text.rich(
+              TextSpan(
+                children: [
+                  const TextSpan(text: 'Queimada'),
+                  TextSpan(
+                    text: 'Zero',
+                    style: TextStyle(
+                      color: AppColors.laranjaEscuro,
+                      fontWeight: estilo?.fontWeight,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
+              style: estilo,
             ),
-            style: estilo,
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

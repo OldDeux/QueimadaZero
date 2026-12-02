@@ -295,8 +295,10 @@ class SemLocalizacaoFocos extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Rola em tela baixa (celular deitado), já que o card de qualidade do ar
+    // divide a Home com o mapa.
     return Center(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.all(24),
         child: Column(
           mainAxisSize: MainAxisSize.min,

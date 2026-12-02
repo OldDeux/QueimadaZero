@@ -42,7 +42,7 @@ flowchart TD
 
 * **Abas:** ficam no menu fixo embaixo, ao alcance do polegar. Cada aba guarda a própria pilha de telas, e tocar na aba atual volta para o início dela.
 * **Telas por cima do menu:** abrem com `context.push(...)` e têm botão de voltar. O relato esconde o menu para a pessoa focar no envio.
-* **Alerta de proximidade em 2 toques:** tocar na notificação (ou no botão "Alertas de proximidade" da Home) abre os alertas, e tocar no alerta abre o mapa. A ligação com a notificação é da issue #22.
+* **Alerta de proximidade em 2 toques:** tocar na notificação (ou no sino do topo da Home) abre os alertas, e tocar no alerta abre o mapa. A ligação com a notificação é da issue #22.
 * **Sem tela de login:** a decisão está em `justificativas.md`. O relato é anônimo, e os relatos ficam salvos no celular.
 
 As constantes das rotas ficam em `core/router/rotas.dart`. Use sempre essas constantes, nunca o texto do caminho.

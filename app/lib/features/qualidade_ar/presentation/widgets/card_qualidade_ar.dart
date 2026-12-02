@@ -2,13 +2,18 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/error/failures.dart';
+import '../../../../core/theme/app_colors.dart';
 import '../../domain/entities/qualidade_ar.dart';
 import '../providers/qualidade_ar_providers.dart';
 import 'cores_do_ceu.dart';
 
-/// Card da Home com a qualidade do ar da cidade, na "cor do céu" do índice.
+/// Card da Home com a qualidade do ar da cidade (issue #10).
 ///
-/// Estados (issue #10):
+/// Segue o card do topo da tela inicial do protótipo: rótulo em cinza, ícone
+/// na cor do nível, nome do nível, índice à direita, escala com 5 faixas e o
+/// horário da atualização.
+///
+/// Estados:
 /// * carregando a primeira vez;
 /// * dado atual, com o horário da medição;
 /// * dado salvo: a atualização falhou, então mostra o último dado recebido
@@ -25,179 +30,92 @@ class CardQualidadeAr extends ConsumerWidget {
 
     // Com dado (atual ou salvo), o card continua visível mesmo se a
     // atualização falhar.
+    final Widget conteudo;
     if (estado.hasValue) {
-      return _CardComDado(
+      conteudo = _ComDado(
         qualidade: estado.requireValue,
-        cidade: cidade,
-        atualizando: estado.isLoading,
         falhaAoAtualizar: estado.hasError ? estado.error : null,
-        onAtualizar: atualizar,
       );
+    } else if (estado.hasError) {
+      conteudo = _Erro(erro: estado.error!, onTentarNovamente: atualizar);
+    } else {
+      conteudo = const _Carregando();
     }
-    if (estado.hasError) {
-      return _CardErro(erro: estado.error!, onTentarNovamente: atualizar);
-    }
-    return const _CardCarregando();
-  }
-}
 
-class _CardComDado extends StatelessWidget {
-  const _CardComDado({
-    required this.qualidade,
-    required this.cidade,
-    required this.atualizando,
-    required this.falhaAoAtualizar,
-    required this.onAtualizar,
-  });
-
-  final QualidadeAr qualidade;
-  final String cidade;
-  final bool atualizando;
-  final Object? falhaAoAtualizar;
-  final VoidCallback onAtualizar;
-
-  @override
-  Widget build(BuildContext context) {
-    final nivel = qualidade.nivel;
-    final cor = nivel.texto;
-    final textos = Theme.of(context).textTheme;
-    final hora = _hora(qualidade.atualizadoEm);
-
-    return Semantics(
-      container: true,
-      label:
-          'Qualidade do ar em $cidade: ${nivel.rotulo}, '
-          'índice ${qualidade.indice}',
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(16),
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: nivel.ceu,
-          ),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 8, 16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      'QUALIDADE DO AR · $cidade'.toUpperCase(),
-                      style: textos.labelMedium?.copyWith(
-                        color: cor,
-                        letterSpacing: 0.8,
-                      ),
-                    ),
-                  ),
-                  if (atualizando)
-                    Padding(
-                      padding: const EdgeInsets.all(14),
-                      child: SizedBox.square(
-                        dimension: 20,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: cor,
-                        ),
-                      ),
-                    )
-                  else
-                    IconButton(
-                      tooltip: 'Atualizar qualidade do ar',
-                      icon: Icon(Icons.refresh, color: cor),
-                      onPressed: onAtualizar,
-                    ),
-                ],
-              ),
-              Padding(
-                padding: const EdgeInsets.only(right: 8),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    Text(
-                      '${qualidade.indice}',
-                      style: textos.headlineSmall?.copyWith(
-                        color: cor,
-                        fontSize: 48,
-                        height: 1,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            nivel.rotulo,
-                            style: textos.titleMedium?.copyWith(color: cor),
-                          ),
-                          Text(
-                            'Índice AQI',
-                            style: textos.bodySmall?.copyWith(color: cor),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 8),
-              Padding(
-                padding: const EdgeInsets.only(right: 8),
-                child: Text(
-                  nivel.orientacao,
-                  style: textos.bodyMedium?.copyWith(color: cor),
-                ),
-              ),
-              const SizedBox(height: 8),
-              if (falhaAoAtualizar != null)
-                Row(
-                  children: [
-                    Icon(Icons.history, size: 16, color: cor),
-                    const SizedBox(width: 4),
-                    Expanded(
-                      child: Text(
-                        falhaAoAtualizar is NetworkFailure
-                            ? 'Sem conexão. Mostrando o dado das $hora.'
-                            : 'Não deu para atualizar. Mostrando o dado das $hora.',
-                        style: textos.bodySmall?.copyWith(color: cor),
-                      ),
-                    ),
-                  ],
-                )
-              else
-                Text(
-                  'Atualizado às $hora · Fonte: Open-Meteo (CAMS)',
-                  style: textos.bodySmall?.copyWith(color: cor),
-                ),
-            ],
-          ),
-        ),
-      ),
+    return _Moldura(
+      cidade: cidade,
+      atualizando: estado.isLoading,
+      onAtualizar: estado.hasValue ? atualizar : null,
+      child: conteudo,
     );
   }
 }
 
-class _CardCarregando extends StatelessWidget {
-  const _CardCarregando();
+/// Fundo branco com sombra e a linha de cima, iguais em todos os estados,
+/// para o card não mudar de altura.
+class _Moldura extends StatelessWidget {
+  const _Moldura({
+    required this.cidade,
+    required this.atualizando,
+    required this.onAtualizar,
+    required this.child,
+  });
+
+  final String cidade;
+  final bool atualizando;
+  final VoidCallback? onAtualizar;
+  final Widget child;
 
   @override
   Widget build(BuildContext context) {
-    return const Card(
-      margin: EdgeInsets.zero,
+    final textos = Theme.of(context).textTheme;
+    return DecoratedBox(
+      decoration: const BoxDecoration(
+        color: AppColors.branco,
+        borderRadius: BorderRadius.all(Radius.circular(18)),
+        boxShadow: [
+          BoxShadow(
+            color: Color(0x1F15383F),
+            blurRadius: 16,
+            offset: Offset(0, 4),
+          ),
+        ],
+      ),
       child: Padding(
-        padding: EdgeInsets.all(16),
-        child: Row(
+        padding: const EdgeInsets.fromLTRB(16, 4, 4, 14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            SizedBox.square(
-              dimension: 24,
-              child: CircularProgressIndicator(strokeWidth: 3),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'QUALIDADE DO AR · $cidade'.toUpperCase(),
+                    style: textos.labelMedium?.copyWith(
+                      color: AppColors.cinza,
+                      letterSpacing: 0.8,
+                    ),
+                  ),
+                ),
+                if (atualizando)
+                  const Padding(
+                    padding: EdgeInsets.all(14),
+                    child: SizedBox.square(
+                      dimension: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    ),
+                  )
+                else if (onAtualizar != null)
+                  IconButton(
+                    tooltip: 'Atualizar qualidade do ar',
+                    icon: const Icon(Icons.refresh),
+                    onPressed: onAtualizar,
+                  )
+                else
+                  const SizedBox(height: 48),
+              ],
             ),
-            SizedBox(width: 16),
-            Expanded(child: Text('Carregando a qualidade do ar...')),
+            Padding(padding: const EdgeInsets.only(right: 12), child: child),
           ],
         ),
       ),
@@ -205,8 +123,154 @@ class _CardCarregando extends StatelessWidget {
   }
 }
 
-class _CardErro extends StatelessWidget {
-  const _CardErro({required this.erro, required this.onTentarNovamente});
+class _ComDado extends StatelessWidget {
+  const _ComDado({required this.qualidade, required this.falhaAoAtualizar});
+
+  final QualidadeAr qualidade;
+  final Object? falhaAoAtualizar;
+
+  @override
+  Widget build(BuildContext context) {
+    final nivel = qualidade.nivel;
+    final textos = Theme.of(context).textTheme;
+    final hora = _hora(qualidade.atualizadoEm);
+    final rodape = falhaAoAtualizar == null
+        ? 'Atualizado às $hora · Fonte: Open-Meteo (CAMS)'
+        : falhaAoAtualizar is NetworkFailure
+        ? 'Sem conexão. Mostrando o dado das $hora.'
+        : 'Não deu para atualizar. Mostrando o dado das $hora.';
+
+    return Semantics(
+      container: true,
+      label:
+          'Qualidade do ar ${nivel.rotulo}, índice ${qualidade.indice}. '
+          '${nivel.orientacao}',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  color: nivel.cor,
+                  borderRadius: const BorderRadius.all(Radius.circular(10)),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.all(8),
+                  child: Icon(Icons.air, size: 22, color: nivel.corIcone),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  nivel.rotulo,
+                  style: textos.headlineSmall?.copyWith(color: nivel.corTexto),
+                ),
+              ),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text(
+                    'Índice AQI',
+                    style: textos.bodySmall?.copyWith(color: AppColors.cinza),
+                  ),
+                  Text('${qualidade.indice}', style: textos.headlineSmall),
+                ],
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          _Escala(nivel: nivel),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              if (falhaAoAtualizar != null) ...[
+                const Icon(Icons.history, size: 16, color: AppColors.cinza),
+                const SizedBox(width: 4),
+              ],
+              Expanded(
+                child: Text(
+                  rodape,
+                  style: textos.bodySmall?.copyWith(color: AppColors.cinza),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Barra com as 5 faixas da escala e um marcador na faixa atual.
+class _Escala extends StatelessWidget {
+  const _Escala({required this.nivel});
+
+  final NivelQualidadeAr nivel;
+
+  @override
+  Widget build(BuildContext context) {
+    return ExcludeSemantics(
+      child: SizedBox(
+        height: 14,
+        child: Row(
+          children: [
+            for (final faixa in NivelQualidadeAr.values) ...[
+              Expanded(
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    Container(
+                      height: 6,
+                      decoration: BoxDecoration(
+                        color: faixa.cor,
+                        borderRadius: BorderRadius.circular(3),
+                      ),
+                    ),
+                    if (faixa == nivel)
+                      Container(
+                        width: 4,
+                        decoration: BoxDecoration(
+                          color: AppColors.preto,
+                          borderRadius: BorderRadius.circular(2),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              if (faixa != NivelQualidadeAr.values.last)
+                const SizedBox(width: 4),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Carregando extends StatelessWidget {
+  const _Carregando();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Padding(
+      padding: EdgeInsets.symmetric(vertical: 8),
+      child: Row(
+        children: [
+          SizedBox.square(
+            dimension: 22,
+            child: CircularProgressIndicator(strokeWidth: 3),
+          ),
+          SizedBox(width: 12),
+          Expanded(child: Text('Carregando a qualidade do ar...')),
+        ],
+      ),
+    );
+  }
+}
+
+class _Erro extends StatelessWidget {
+  const _Erro({required this.erro, required this.onTentarNovamente});
 
   final Object erro;
   final VoidCallback onTentarNovamente;
@@ -219,37 +283,41 @@ class _CardErro extends StatelessWidget {
         ? (erro as Failure).message
         : const UnexpectedFailure().message;
 
-    return Card(
-      margin: EdgeInsets.zero,
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+    // O botão fica embaixo do texto para caber em celular estreito.
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
           children: [
-            Row(
-              children: [
-                Icon(offline ? Icons.wifi_off : Icons.cloud_off),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
+            Icon(
+              offline ? Icons.wifi_off : Icons.cloud_off,
+              color: AppColors.cinza,
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
                     offline
                         ? 'Você está offline'
                         : 'Qualidade do ar indisponível',
                     style: textos.titleMedium,
                   ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 4),
-            Text(mensagem),
-            const SizedBox(height: 12),
-            OutlinedButton(
-              onPressed: onTentarNovamente,
-              child: const Text('Tentar novamente'),
+                  Text(
+                    mensagem,
+                    style: textos.bodySmall?.copyWith(color: AppColors.cinza),
+                  ),
+                ],
+              ),
             ),
           ],
         ),
-      ),
+        TextButton(
+          onPressed: onTentarNovamente,
+          child: const Text('Tentar novamente'),
+        ),
+      ],
     );
   }
 }

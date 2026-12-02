@@ -104,6 +104,7 @@ Os principais arquivos de documentação são:
 * `docs/localizacao.md` — como o app usa o GPS e respeita a escolha de desligar a localização;
 * `docs/alertas.md` — alerta de proximidade: raio, regra contra repetição, som e vibração;
 * `docs/focos.md` — focos do INPE: de onde vêm, regras, falhas e cache;
+* `docs/fila-relatos.md` — fila de relatos sem internet: envio, reenvio e limites;
 * `docs/agrupamento-relatos.md` — agrupamento dos relatos de fumaça: regra, distâncias e fonte dos relatos;
 * `docs/prioridade-focos.md` — prioridade dos focos: fórmula, pesos e fatores;
 * `docs/foto-relato.md` — foto do relato (compressão e remoção do EXIF) e envio sem duplicar;
@@ -196,6 +197,8 @@ O Firebase Core é inicializado no Android e na Web. O Android usa `app/android/
 O build Android inclui o SDK nativo do Firebase Cloud Messaging (FCM) pelo Gradle.
 
 O projeto usa o plano Spark. As regras do Firestore permitem criar denúncias com uma sessão anônima e validam o formato do hash. Quando há foto, as regras também verificam se o hash é o SHA-256 dos bytes enviados. O documento guarda os dados da denúncia sem o UID, com uma foto opcional de até 500 KiB em bytes. A foto fica fora dos índices.
+
+A integração da #26 deve criar `denuncias/{hash}` e `ocorrencias/{hash}` no mesmo lote, usando o hash como ID dos dois documentos. A coleção `ocorrencias` contém só `hash`, `localizacao` e `registradaEm` e permite leitura a sessões autenticadas, inclusive anônimas. A coleção `denuncias` permite apenas criação pelo app e guarda também `recebidaEm` com o timestamp do servidor. A descrição, quando informada, pode ter até 200 caracteres. O horário do relato pode ser anterior ao recebimento, como nos envios da fila offline.
 
 Para testar as regras, use o Firebase CLI, o Java e o Node.js na máquina local. Na raiz do repositório:
 

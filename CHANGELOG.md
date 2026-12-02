@@ -4,7 +4,7 @@ Registro das alterações realizadas no projeto **QueimadaZero**.
 
 O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
-## [0.22.0] - 2026-12-01
+## [0.23.0] - 2026-12-01
 
 Configuração do Firebase (#8).
 
@@ -15,8 +15,29 @@ Configuração do Firebase (#8).
 * Regras do Firestore para criar denúncias com Auth anônimo, sem UID no documento e com validação do formato do hash.
 * Foto opcional de até 500 KiB em bytes no Firestore, com exclusão do campo dos índices, para manter o projeto no plano Spark.
 * Comparação do hash da denúncia com o SHA-256 dos bytes quando há foto.
-* 8 testes no emulador de Auth e Firestore, cobrindo sessão anônima, hash, UID e os limites da foto.
+* Coleção `ocorrencias` com hash, localização e horário do relato para leitura autenticada. A denúncia e a ocorrência usam o hash como ID e são criadas juntas. A denúncia guarda também o horário de recebimento do servidor e aceita descrições de até 200 caracteres.
+* 13 testes no emulador de Auth e Firestore, cobrindo leitura, gravação em lote, duplicidade, horários, descrição, hash, UID e os limites da foto.
 * Auth anônimo habilitado e Firestore configurado na região de São Paulo. As regras e os índices foram publicados e validados com dados fictícios, removidos após o teste.
+
+---
+
+## [0.22.0] - 2026-12-01
+
+Fila de relatos sem internet (#29).
+
+### Adicionado
+
+* Casos de uso `EnfileirarRelato` e `EnviarFila`: o relato fica guardado no celular com foto, posição, descrição e hora, e sai quando a conexão volta, sem duplicar (#28). A regra está em `docs/fila-relatos.md`.
+* `EnviadorFila`, que tenta enviar ao voltar a rede, a cada 2 minutos e pelo botão "Tentar enviar agora".
+* Pacote `connectivity_plus`, para saber quando a rede volta.
+* Botão "Enviar relato" na tela "Estou vendo fumaça", com a localização atual e a descrição.
+* Seção "Esperando envio" em "Meus relatos", com o status "Na fila" e as tentativas.
+* Contrato `EnvioRelatosRepository` e envio de mentira no modo de demonstração. O envio real chega com o Firestore (#26).
+* 15 testes: fila, reenvio ao reconectar, sem duplicar, fila cheia, tela de relato e "Meus relatos".
+
+### Alterado
+
+* Os testes da tela de relato passam a usar a localização de teste e um roteador, por causa do envio.
 
 ---
 

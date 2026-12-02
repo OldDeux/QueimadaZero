@@ -1,15 +1,23 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/presentation/acoes_topo.dart';
+import '../../../../core/presentation/formatacao.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../domain/entities/relato_pendente.dart';
+import '../providers/fila_relatos_providers.dart';
 
-/// Histórico dos relatos. Os registros reais serão exibidos aqui quando
-/// as funcionalidades de envio e armazenamento estiverem prontas.
-class MeusRelatosPage extends StatelessWidget {
+/// Histórico dos relatos. Por enquanto mostra os relatos que esperam envio
+/// na fila (#29); os enviados entram com o Firestore (#26).
+class MeusRelatosPage extends ConsumerWidget {
   const MeusRelatosPage({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final fila = ref.watch(filaRelatosProvider).value ?? const [];
+    final enviando = ref.watch(enviadorFilaProvider);
+    final semServidor = ref.watch(envioRelatosRepositoryProvider) == null;
+    final offline = ref.watch(conexaoProvider).value == false;
     return Scaffold(
       appBar: AppBar(
         title: const Text('Meus relatos'),
@@ -28,34 +36,67 @@ class MeusRelatosPage extends StatelessWidget {
               'Aqui você poderá acompanhar os relatos enviados e o status de cada um.',
             ),
             const SizedBox(height: 20),
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 28,
-                ),
-                child: Column(
-                  children: [
-                    const Icon(
-                      Icons.receipt_long_outlined,
-                      size: 48,
-                      color: AppColors.laranjaEscuro,
-                    ),
-                    const SizedBox(height: 12),
-                    Text(
-                      'Nenhum relato cadastrado',
-                      style: Theme.of(context).textTheme.titleMedium,
-                      textAlign: TextAlign.center,
-                    ),
-                    const SizedBox(height: 8),
-                    const Text(
-                      'Seus relatos aparecerão aqui quando a função de envio estiver disponível.',
-                      textAlign: TextAlign.center,
-                    ),
-                  ],
+            if (fila.isNotEmpty) ...[
+              Semantics(
+                header: true,
+                child: Text(
+                  'Esperando envio',
+                  style: Theme.of(context).textTheme.titleMedium,
                 ),
               ),
-            ),
+              const SizedBox(height: 4),
+              Text(
+                semServidor
+                    ? 'O envio ao servidor ainda está em desenvolvimento. '
+                          'Seus relatos ficam guardados aqui até lá.'
+                    : 'Saem sozinhos quando a internet voltar.',
+              ),
+              for (final relato in fila) _RelatoNaFila(relato: relato),
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                onPressed: enviando || semServidor || offline
+                    ? null
+                    : () =>
+                          ref.read(enviadorFilaProvider.notifier).enviarAgora(),
+                icon: const Icon(Icons.sync),
+                label: Text(
+                  enviando
+                      ? 'Enviando...'
+                      : offline
+                      ? 'Sem conexão no momento'
+                      : 'Tentar enviar agora',
+                ),
+              ),
+              const SizedBox(height: 24),
+            ] else
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 28,
+                  ),
+                  child: Column(
+                    children: [
+                      const Icon(
+                        Icons.receipt_long_outlined,
+                        size: 48,
+                        color: AppColors.laranjaEscuro,
+                      ),
+                      const SizedBox(height: 12),
+                      Text(
+                        'Nenhum relato cadastrado',
+                        style: Theme.of(context).textTheme.titleMedium,
+                        textAlign: TextAlign.center,
+                      ),
+                      const SizedBox(height: 8),
+                      const Text(
+                        'Nenhum relato esperando envio. A lista dos relatos já enviados ainda está em desenvolvimento.',
+                        textAlign: TextAlign.center,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
             const SizedBox(height: 24),
             Text(
               'Como funcionam os status',
@@ -74,12 +115,58 @@ class MeusRelatosPage extends StatelessWidget {
               descricao: 'O relato aguarda conexão para ser enviado.',
               cor: AppColors.laranjaEscuro,
             ),
-            const SizedBox(height: 12),
-            const Text(
-              'O envio de relatos e a fila offline ainda estão em desenvolvimento.',
-              style: TextStyle(color: AppColors.cinza),
-            ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _RelatoNaFila extends StatelessWidget {
+  const _RelatoNaFila({required this.relato});
+
+  final RelatoPendente relato;
+
+  @override
+  Widget build(BuildContext context) {
+    final tentativas = relato.tentativas;
+    return Card(
+      margin: const EdgeInsets.only(top: 8),
+      child: ListTile(
+        leading: ClipRRect(
+          borderRadius: BorderRadius.circular(8),
+          child: Image.memory(
+            relato.foto.bytes,
+            width: 56,
+            height: 56,
+            fit: BoxFit.cover,
+            excludeFromSemantics: true,
+            errorBuilder: (_, _, _) => const SizedBox.square(
+              dimension: 56,
+              child: Icon(Icons.image_not_supported_outlined),
+            ),
+          ),
+        ),
+        title: const Row(
+          children: [
+            Icon(
+              Icons.schedule_outlined,
+              color: AppColors.laranjaEscuro,
+              size: 20,
+            ),
+            SizedBox(width: 6),
+            Text('Na fila', style: TextStyle(fontWeight: FontWeight.w700)),
+          ],
+        ),
+        subtitle: Text(
+          [
+            'Relatado ${Formatacao.dia(relato.criadoEm).toLowerCase()}',
+            ?relato.descricao,
+            if (tentativas > 0)
+              tentativas == 1
+                  ? '1 tentativa sem sucesso'
+                  : '$tentativas tentativas sem sucesso',
+          ].join('\n'),
         ),
       ),
     );

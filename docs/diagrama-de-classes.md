@@ -2,7 +2,7 @@
 
 ## Objetivo
 
-Os diagramas mostram os modelos de domínio do QueimadaZero e os casos de uso que aplicam as regras de negócio. A referência é o código da Unidade II na base `2c9c905`. A organização segue as features da Clean Architecture e destaca as relações necessárias para entender o app.
+Os diagramas mostram os modelos de domínio do QueimadaZero e os casos de uso que aplicam as regras de negócio. A referência é o código da Unidade II na base `58fb026` da `main`. A organização segue as features da Clean Architecture e destaca as relações necessárias para entender o app.
 
 ## Organização do domínio
 
@@ -14,7 +14,7 @@ Os diagramas mostram os modelos de domínio do QueimadaZero e os casos de uso qu
 | Localização | Controlar o rastreamento e fornecer posições do GPS para as features que as consomem. | `Posicao`, `PermissaoLocalizacao`, `AcompanharPosicao` | [localizacao/domain](../app/lib/features/localizacao/domain) |
 | Usuário | Validar o nome de entrada e mantê-lo no celular. | `Usuario`, `Entrar`, `BuscarUsuario`, `Sair` | [usuario/domain](../app/lib/features/usuario/domain) |
 | Dicas | Fornecer orientações de proteção respiratória, incluindo dicas para grupos de risco. | `Dica`, `ListarDicas`, `DicasRepository` | [dicas/domain](../app/lib/features/dicas/domain) |
-| Qualidade do ar | Reservar a tela e disponibilizar na priorização um ponto de entrada para o AQI. | `ContextoPrioridade` (em focos). A feature ainda não tem modelo de domínio nesta base. | [qualidade_ar](../app/lib/features/qualidade_ar), [prioridade](../app/lib/features/focos/domain/usecases/classificar_prioridade.dart) |
+| Qualidade do ar | Consultar AQI e PM2,5 para o card da Home e usar a última medição salva da região se a API falhar. | `QualidadeAr`, `NivelQualidadeAr`, `BuscarQualidadeAr`, `QualidadeArRepository` | [qualidade_ar/domain](../app/lib/features/qualidade_ar/domain) |
 
 ## Diagrama geral de classes
 
@@ -77,6 +77,15 @@ classDiagram
         +double longitude
         +DateTime horario
     }
+    class QualidadeAr {
+        +int indice
+        +double pm25
+        +bool doCache
+        +NivelQualidadeAr nivel
+    }
+    class BuscarQualidadeAr {
+        +call(Posicao posicao) Future~Result~QualidadeAr~~
+    }
     class VerificarProximidade {
         +call(VerificarProximidadeParams params) Future~Result~List~AlertaProximidade~~~
     }
@@ -104,6 +113,8 @@ classDiagram
     VerificarProximidade ..> Posicao : usa via parâmetros
     VerificarProximidade ..> Foco : examina via parâmetros
     VerificarProximidade ..> AlertaProximidade : gera
+    BuscarQualidadeAr ..> Posicao : recebe
+    BuscarQualidadeAr ..> QualidadeAr : retorna
 ```
 
 ## Diagramas específicos por domínio
@@ -183,6 +194,8 @@ classDiagram
 ```
 
 `CapturarFoto` coordena a obtenção e o preparo por meio de repositórios. O processamento da camada de dados aplica a orientação, remove EXIF e comprime o JPEG até 500 KiB. `IdentificadorRelato.daFoto` é uma factory que calcula o SHA-256 dos bytes tratados. `EnfileirarRelato` consulta a fila e o histórico local antes de salvar um novo item. `EnviarFila` remove itens confirmados e usa `comMaisUmaTentativa()` nas falhas. `tamanhoBytes`, `quantidade`, `ultimoEm`, `relatosPorFoco` e `semFoco` são getters. O tipo completo de `relatosPorFoco` é `Map<String, int>`.
+
+Desde o [PR #71](https://github.com/OldDeux/QueimadaZero/pull/71), a tela só permite enfileirar quando a pessoa confirma a posição exibida. A confirmação mantém as coordenadas escolhidas mesmo que o GPS forneça uma nova posição. Se o rastreamento for desligado, o GPS falhar ou a pessoa pedir outra leitura, a tela exige nova confirmação. O domínio continua recebendo latitude e longitude da posição confirmada, sem guardar uma referência a `Posicao`.
 
 `AgruparRelatos` combina posições de quem relatou e horários, vincula o grupo ao foco próximo quando houver correspondência e pode produzir vários grupos para um mesmo foco. A prevenção de duplicidade usa o hash da foto. O agrupamento pode reunir relatos com fotos diferentes.
 
@@ -355,6 +368,55 @@ classDiagram
 
 Código: [Posicao](../app/lib/features/localizacao/domain/entities/posicao.dart), [PermissaoLocalizacao](../app/lib/features/localizacao/domain/entities/permissao_localizacao.dart), [LocalizacaoRepository](../app/lib/features/localizacao/domain/repositories/localizacao_repository.dart), [AcompanharPosicao](../app/lib/features/localizacao/domain/usecases/acompanhar_posicao.dart), [ativar](../app/lib/features/localizacao/domain/usecases/ativar_rastreamento.dart) e [desativar rastreamento](../app/lib/features/localizacao/domain/usecases/desativar_rastreamento.dart), [AlertaProximidade](../app/lib/features/alertas/domain/entities/alerta_proximidade.dart), [PreferenciasAlerta](../app/lib/features/alertas/domain/entities/preferencias_alerta.dart) e [VerificarProximidade](../app/lib/features/alertas/domain/usecases/verificar_proximidade.dart).
 
+### Qualidade do ar
+
+O card da Home usa `BuscarQualidadeAr` para consultar a medição na posição fornecida pela feature de localização. O domínio recebe `Posicao` como parâmetro, e a entidade `QualidadeAr` guarda a medição e indica se ela veio do cache.
+
+```mermaid
+classDiagram
+    direction LR
+    class Posicao {
+        +double latitude
+        +double longitude
+    }
+    class BuscarQualidadeAr {
+        +call(Posicao posicao) Future~Result~QualidadeAr~~
+    }
+    class QualidadeArRepository {
+        <<interface>>
+        +buscarAtual(Posicao posicao) Future~Result~QualidadeAr~~
+    }
+    class QualidadeAr {
+        +int indice
+        +double pm25
+        +DateTime atualizadoEm
+        +bool doCache
+        +NivelQualidadeAr nivel
+    }
+    class NivelQualidadeAr {
+        <<enumeration>>
+        boa
+        moderada
+        ruim
+        muitoRuim
+        pessima
+        +String rotulo
+        +String orientacao
+        +doIndice(int indice) NivelQualidadeAr$
+    }
+    BuscarQualidadeAr --> "1" QualidadeArRepository : delega a busca
+    BuscarQualidadeAr ..> Posicao : recebe
+    QualidadeArRepository ..> Posicao : consulta na posição
+    QualidadeArRepository ..> QualidadeAr : retorna
+    QualidadeAr ..> NivelQualidadeAr : calcula o getter nivel
+```
+
+`nivel` é um getter calculado com `NivelQualidadeAr.doIndice`. O índice US AQI é convertido para as cinco faixas do app, com limites superiores de 50, 100, 150 e 200 para as quatro primeiras. `pm25` é a concentração de partículas finas em µg/m³. `atualizadoEm` registra a hora da medição em UTC, inclusive com `doCache` ativo.
+
+O provider usa o GPS quando disponível e Aracaju na ausência de posição. A implementação do repositório busca na Open-Meteo, salva a última medição no dispositivo e, se a consulta falhar, aceita o dado salvo quando ele foi medido a até 20 km da posição solicitada. A consulta no card já está disponível. A atualização periódica de cinco minutos e o uso do AQI real na classificação dos focos ainda dependem da #17. O cache completo, com leitura local antes da rede, está na #18.
+
+Código: [QualidadeAr e NivelQualidadeAr](../app/lib/features/qualidade_ar/domain/entities/qualidade_ar.dart), [QualidadeArRepository](../app/lib/features/qualidade_ar/domain/repositories/qualidade_ar_repository.dart), [BuscarQualidadeAr](../app/lib/features/qualidade_ar/domain/usecases/buscar_qualidade_ar.dart), [implementação do repositório](../app/lib/features/qualidade_ar/data/repositories/qualidade_ar_repository_impl.dart) e [providers de qualidade do ar](../app/lib/features/qualidade_ar/presentation/providers/qualidade_ar_providers.dart).
+
 ### Usuário local
 
 O perfil da tela de entrada contém apenas um nome. A entidade valida e normaliza o texto, e os casos de uso delegam a persistência ao contrato local.
@@ -433,6 +495,7 @@ Código: [Dica](../app/lib/features/dicas/domain/entities/dica.dart), [ListarDic
 | Preparar a foto e identificar duplicatas pelos bytes tratados | `CapturarFoto` coordena o fluxo. A camada de dados orienta, limpa EXIF e comprime. `IdentificadorRelato` calcula o hash, e `EnfileirarRelato` confere o registro local. |
 | Persistir offline, contar tentativas e retirar itens confirmados | `EnfileirarRelato`, `EnviarFila`, `RelatoPendente.comMaisUmaTentativa()` e `FilaRelatosRepository`. O envio em rede no app ainda depende da #26. |
 | Agrupar relatos sobre o mesmo evento | `AgruparRelatos` combina proximidade espacial e temporal, e produz `RelatosAgrupados` com as contagens usadas na prioridade. |
+| Consultar qualidade do ar e oferecer uma medição de reserva | `BuscarQualidadeAr` delega ao repositório. `QualidadeAr` calcula a faixa pelo índice e informa a origem em cache. |
 | Classificar focos | `ClassificarPrioridade` considera distância, risco, ocupação, número de denúncias e AQI quando houver valor. |
 | Estimar fumaça com os últimos dados disponíveis | `EstimarFumaca` usa `FocosAtivos` salvo e `Vento` para projetar o trecho de fumaça. |
 | Controlar rastreamento, calcular proximidade e evitar alertas repetidos | Os casos de uso de localização controlam a disponibilidade da posição. `VerificarProximidade` calcula a distância e consulta o histórico pelo ID. |
@@ -441,7 +504,7 @@ Código: [Dica](../app/lib/features/dicas/domain/entities/dica.dart), [ListarDic
 
 **Domain** reúne entidades, contratos e casos de uso. **Data** implementa contratos e converte dados do INPE, da Open-Meteo e da persistência local. **Presentation** fornece as telas e liga as implementações aos casos de uso com Riverpod. As fronteiras permitem, por exemplo, ligar um repositório remoto de relatos aos contratos existentes sem transportar os tipos do SDK para as entidades.
 
-O esboço de pastas em [arquitetura](arquitetura.md) antecede a separação da localização em uma feature própria e a inclusão da feature de usuário. A tabela de acompanhamento em [requisitos](requisitos.md) também retrata uma etapa anterior. A tela de AQI permanece provisória na base analisada, embora os focos já usem vento da Open-Meteo e a priorização aceite AQI como fator opcional.
+O esboço de pastas em [arquitetura](arquitetura.md) antecede a separação da localização em uma feature própria e a inclusão da feature de usuário. A tabela de acompanhamento em [requisitos](requisitos.md) também retrata uma etapa anterior. A Home ganhou a consulta e o cache de AQI pelo [PR #63](https://github.com/OldDeux/QueimadaZero/pull/63). A aba exclusiva de qualidade do ar continua provisória.
 
 ## Relação com o Firestore
 
@@ -455,4 +518,4 @@ A documentação complementar `docs/modelagem-firestore.md` está na branch `doc
 - [Foto do relato](foto-relato.md), [fila offline](fila-relatos.md) e [agrupamento](agrupamento-relatos.md).
 - [Focos](focos.md), [prioridade](prioridade-focos.md) e [fumaça estimada](fumaca-vento.md).
 - [Localização](localizacao.md), [alertas](alertas.md) e [navegação](navegacao.md).
-- [Tela provisória de qualidade do ar](../app/lib/features/qualidade_ar/presentation/pages/qualidade_ar_page.dart) e [contrato de leitura de relatos](../app/lib/features/denuncia/domain/repositories/relatos_repository.dart).
+- [Card de qualidade do ar na Home](../app/lib/features/qualidade_ar/presentation/widgets/card_qualidade_ar.dart), [aba provisória de qualidade do ar](../app/lib/features/qualidade_ar/presentation/pages/qualidade_ar_page.dart) e [tela de confirmação da posição no relato](../app/lib/features/denuncia/presentation/pages/relatar_page.dart).

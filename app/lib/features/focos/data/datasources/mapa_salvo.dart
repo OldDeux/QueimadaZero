@@ -41,3 +41,29 @@ TileProvider tileProviderComMapaSalvo(CacheStore store, {Dio? dio}) =>
       maxStale: validadeMapaSalvo,
       hitCacheOnErrorCodes: errosQueUsamMapaSalvo,
     );
+
+/// Resumo dos trechos efetivamente guardados, sem solicitar novos tiles.
+typedef ResumoMapaSalvo = ({int quantidade, DateTime? ultimoRegistro});
+
+Future<ResumoMapaSalvo> consultarMapaSalvo(CacheStore store) async {
+  final registros = await store.getFromPath(
+    RegExp(r'^https://tile\.openstreetmap\.org/\d+/\d+/\d+\.png$'),
+  );
+  var quantidade = 0;
+  DateTime? ultimoRegistro;
+  for (final registro in registros) {
+    final uri = Uri.tryParse(registro.url);
+    if (uri?.host != 'tile.openstreetmap.org' ||
+        registro.statusCode != 200 ||
+        registro.isStaled() ||
+        !(registro.content?.isNotEmpty ?? false)) {
+      continue;
+    }
+    quantidade++;
+    if (ultimoRegistro == null ||
+        registro.responseDate.isAfter(ultimoRegistro)) {
+      ultimoRegistro = registro.responseDate;
+    }
+  }
+  return (quantidade: quantidade, ultimoRegistro: ultimoRegistro);
+}

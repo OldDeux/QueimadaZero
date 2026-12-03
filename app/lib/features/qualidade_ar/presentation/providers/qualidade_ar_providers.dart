@@ -85,10 +85,7 @@ double _arredondar(double grau) => (grau * 100).roundToDouble() / 100;
 /// ([QualidadeAr.doCache]). E ao recarregar com `ref.invalidate`, o Riverpod
 /// mantém o último valor na tela se a nova busca falhar.
 final qualidadeArAtualProvider = FutureProvider<QualidadeAr>((ref) async {
-  final timer = Timer(
-    intervaloAtualizacaoQualidadeAr,
-    ref.invalidateSelf,
-  );
+  final timer = Timer(intervaloAtualizacaoQualidadeAr, ref.invalidateSelf);
   ref.onDispose(timer.cancel);
 
   final buscar = ref.watch(buscarQualidadeArProvider);

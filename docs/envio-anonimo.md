@@ -16,6 +16,14 @@ Cada relato vira dois documentos, gravados juntos no mesmo lote, com o hash como
 * **Descrição:** até 200 caracteres. Sem descrição, o campo não vai.
 * **Horários:** `registradaEm` é a hora do toque em "Enviar" (pode ser antes do envio, se o relato esperou na fila). `recebidaEm` é preenchido pelo servidor.
 
+## Leitura dos relatos de outras pessoas
+
+As `ocorrencias` também são lidas, para o agrupamento (#24), a contagem de relatos na prioridade dos focos (#23) e a fumaça que só as pessoas viram no mapa (#11).
+
+* A leitura usa a mesma sessão anônima, porque as regras só deixam ler com sessão.
+* Traz as ocorrências das últimas 24 horas, no máximo 500, e o filtro da área (30 km) é feito no celular. Assim não precisa de índice composto.
+* Só `hash`, `localizacao` e `registradaEm` são lidos. A foto e a descrição ficam em `denuncias`, que ninguém lê pelo app.
+
 ## Anonimato
 
 * O app abre uma sessão anônima do Firebase Auth, porque as regras só aceitam gravação com sessão. Essa sessão não tem nome, e-mail nem telefone.
@@ -49,5 +57,7 @@ O cache offline do Firestore fica desligado (`main.dart`). Os relatos sem intern
 * os tipos de localização e horário, e o corte da descrição;
 * os erros do envio;
 * a fila enviando pelo Firebase e registrando o envio (#28).
+
+`app/test/features/denuncia/data/leitura_ocorrencias_test.dart` confere a leitura das ocorrências, o filtro da área, os erros e os relatos reais entrando no agrupamento.
 
 As regras em si têm os testes do emulador da #8 (`scripts/test-firestore-rules.mjs`).

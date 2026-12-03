@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+import '../../domain/entities/relato_fumaca.dart';
 import '../../domain/entities/relato_pendente.dart';
 
 /// Monta os documentos do relato no formato que as regras do Firestore
@@ -40,5 +41,22 @@ abstract final class DenunciaModel {
       // A foto já foi comprimida para até 500 KiB e está sem EXIF (#27).
       'foto': Blob(relato.foto.bytes),
     };
+  }
+
+  /// Lê uma ocorrência de outra pessoa para o agrupamento (#24). Devolve
+  /// `null` se o documento não tiver o formato esperado.
+  static RelatoFumaca? relatoDaOcorrencia(
+    String id,
+    Map<String, dynamic> dados,
+  ) {
+    final localizacao = dados['localizacao'];
+    final registradaEm = dados['registradaEm'];
+    if (localizacao is! GeoPoint || registradaEm is! Timestamp) return null;
+    return RelatoFumaca(
+      id: id,
+      latitude: localizacao.latitude,
+      longitude: localizacao.longitude,
+      enviadoEm: registradaEm.toDate(),
+    );
   }
 }

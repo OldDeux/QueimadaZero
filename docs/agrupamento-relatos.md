@@ -29,12 +29,12 @@ A comparação é feita com o centro do grupo, e não com qualquer relato dele. 
 
 ## De onde vêm os relatos
 
-O envio já grava a coleção `ocorrencias`, mas o agrupamento ainda não consulta esses registros por área. Na versão atual:
+Os relatos são as `ocorrencias` do Firestore, de todas as pessoas (#26, [`envio-anonimo.md`](envio-anonimo.md)):
 
-* o `relatosRepositoryProvider` devolve `null`, e a prioridade deixa os relatos fora da conta, em vez de contar zero relatos para todos os focos;
+* o `RelatosFirebaseRepository` lê as ocorrências das últimas 24 horas (no máximo 500, das mais novas para as mais antigas) e deixa só as que estão dentro da área de busca. O Firestore não busca por raio, então esse filtro é feito no celular, sem índice composto nem mudança nas regras;
+* a leitura acontece junto com a atualização dos focos, a cada 10 minutos;
+* se a leitura falhar, os focos do INPE continuam aparecendo, só sem a contagem de relatos;
 * com `--dart-define=FOCOS_DEMONSTRACAO=true`, o `RelatosDemonstracaoRepository` traz 3 relatos perto do foco do Parque da Cidade e 2 relatos longe de qualquer foco.
-
-Para ligar a fonte real, basta o `relatosRepositoryProvider` devolver o repositório do Firestore, mantendo o contrato `RelatosRepository`. Se a leitura falhar, os focos do INPE continuam aparecendo, só sem a contagem de relatos.
 
 ## Para as outras issues
 

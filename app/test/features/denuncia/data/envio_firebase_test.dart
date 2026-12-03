@@ -11,6 +11,7 @@ import 'package:queimada_zero/features/denuncia/data/repositories/envio_relatos_
 import 'package:queimada_zero/features/denuncia/data/repositories/envios_repository_impl.dart';
 import 'package:queimada_zero/features/denuncia/data/repositories/fila_relatos_repository_impl.dart';
 import 'package:queimada_zero/features/denuncia/domain/entities/identificador_relato.dart';
+import 'package:queimada_zero/features/denuncia/domain/entities/relato_fumaca.dart';
 import 'package:queimada_zero/features/denuncia/domain/entities/relato_pendente.dart';
 import 'package:queimada_zero/features/denuncia/domain/usecases/fila_relatos.dart';
 
@@ -36,6 +37,9 @@ class _RemotoFalso implements DenunciaRemoteDataSource {
     if (erroNaConsulta case final erro?) throw erro;
     return recebida;
   }
+
+  @override
+  Future<List<RelatoFumaca>> ocorrenciasDesde(DateTime desde) async => [];
 }
 
 void main() {

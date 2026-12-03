@@ -8,6 +8,7 @@ import 'package:queimada_zero/core/theme/app_theme.dart';
 import 'package:queimada_zero/main.dart';
 
 import '../../features/usuario/fakes.dart';
+import '../../helpers/qualidade_ar_falsa.dart';
 
 const _rotulos = ['Mapa', 'Meus relatos', 'Qualidade do ar', 'Orientações'];
 
@@ -34,7 +35,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         retry: semNovaTentativa,
-        overrides: [usuarioQueEntrou()],
+        overrides: [qualidadeArFalsa, usuarioQueEntrou()],
         child: const QueimadaZeroApp(),
       ),
     );

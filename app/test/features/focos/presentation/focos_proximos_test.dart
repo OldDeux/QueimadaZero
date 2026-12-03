@@ -20,6 +20,7 @@ import 'package:queimada_zero/features/focos/presentation/widgets/focos_mapa.dar
 import 'package:queimada_zero/features/localizacao/presentation/providers/localizacao_providers.dart';
 import 'package:queimada_zero/main.dart';
 
+import '../../../helpers/qualidade_ar_falsa.dart';
 import '../../alertas/fakes.dart';
 import '../../localizacao/fakes.dart';
 import '../../usuario/fakes.dart';
@@ -89,6 +90,7 @@ Future<void> _abrirApp(
         ),
         focosRepositoryProvider.overrideWithValue(repositorio),
         tileProviderProvider.overrideWithValue(TileProviderFalso()),
+        qualidadeArFalsa,
         if (relatos != null)
           relatosRepositoryProvider.overrideWithValue(_Relatos(relatos)),
         if (agora != null) agoraProvider.overrideWithValue(() => agora),
@@ -159,11 +161,19 @@ void main() {
       ),
     );
 
+    // Com o card de qualidade do ar no topo, o segundo foco pode ficar
+    // abaixo da dobra.
     expect(find.text('Alta'), findsOne);
-    expect(find.text('Baixa'), findsOne);
+    expect(find.text('Baixa', skipOffstage: false), findsOne);
     expect(
       tester.getTopLeft(find.text('Lauro de Freitas, BA')).dy,
-      lessThan(tester.getTopLeft(find.text('Município não informado')).dy),
+      lessThan(
+        tester
+            .getTopLeft(
+              find.text('Município não informado', skipOffstage: false),
+            )
+            .dy,
+      ),
     );
   });
 
@@ -216,7 +226,12 @@ void main() {
       ),
       findsOne,
     );
-    expect(find.textContaining('fumaça estimada a 5,0 km'), findsOne);
+    // Com o card de qualidade do ar no topo, o foco pode ficar abaixo da
+    // dobra.
+    expect(
+      find.textContaining('fumaça estimada a 5,0 km', skipOffstage: false),
+      findsOne,
+    );
   });
 
   testWidgets('sem rede e sem cache, mostra o erro e tenta de novo', (

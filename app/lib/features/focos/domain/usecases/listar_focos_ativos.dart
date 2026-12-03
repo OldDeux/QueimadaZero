@@ -31,6 +31,7 @@ class ListarFocosAtivos implements UseCase<FocosAtivos, AreaBusca> {
             ..sort((a, b) => b.detectadoEm.compareTo(a.detectadoEm)),
           atualizadoEm: value.atualizadoEm,
           doCache: value.doCache,
+          vento: value.vento,
         ),
       ),
       Failed() => resultado,

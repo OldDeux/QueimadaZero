@@ -7,6 +7,7 @@ import 'package:queimada_zero/features/alertas/domain/usecases/verificar_proximi
 import 'package:queimada_zero/features/focos/domain/entities/foco.dart';
 import 'package:queimada_zero/features/focos/domain/entities/prioridade_foco.dart';
 import 'package:queimada_zero/features/focos/domain/usecases/classificar_prioridade.dart';
+import 'package:queimada_zero/features/focos/domain/usecases/estimar_fumaca.dart';
 import 'package:queimada_zero/features/localizacao/domain/entities/posicao.dart';
 
 import '../fakes.dart';
@@ -141,6 +142,41 @@ void main() {
         focos: [focoPerto],
       );
       expect(_valor(await verificar(perto)).single.focoId, 'perto');
+    });
+
+    test('sem dados novos, alerta pela fumaça que o vento trouxe', () async {
+      // O foco "longe" fica 25 km ao sul. O vento sul levou a fumaça 20 km
+      // para o norte, e a ponta ficou a 5 km da pessoa (#25).
+      final ponta = pontoADistancia(
+        focoLonge.latitude,
+        focoLonge.longitude,
+        0,
+        20,
+      );
+      final fumaca = FumacaEstimada(
+        foco: focoLonge,
+        latitude: ponta.latitude,
+        longitude: ponta.longitude,
+        deslocamentoKm: 20,
+      );
+
+      final semEstimativa = await verificar(
+        VerificarProximidadeParams(posicao: _posicao(), focos: [focoLonge]),
+      );
+      expect(_valor(semEstimativa), isEmpty);
+
+      final alerta = _valor(
+        await verificar(
+          VerificarProximidadeParams(
+            posicao: _posicao(),
+            focos: [focoLonge],
+            fumaca: {focoLonge.id: fumaca},
+          ),
+        ),
+      ).single;
+      expect(alerta.focoId, 'longe');
+      expect(alerta.fumacaEstimada, isTrue);
+      expect(alerta.distanciaKm, closeTo(5, 0.1));
     });
   });
 }

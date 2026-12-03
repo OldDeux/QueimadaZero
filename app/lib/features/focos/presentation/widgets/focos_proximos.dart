@@ -12,6 +12,7 @@ import '../../domain/entities/area_busca.dart';
 import '../../domain/entities/foco.dart';
 import '../../domain/entities/focos_ativos.dart';
 import '../../domain/entities/prioridade_foco.dart';
+import '../../domain/entities/vento.dart';
 import '../providers/focos_providers.dart';
 
 /// Lista dos focos ativos perto da pessoa, com a fonte e a hora da
@@ -71,7 +72,7 @@ class _Lista extends ConsumerWidget {
           for (final item in itens)
             _ItemFoco(
               foco: item.foco,
-              distanciaKm: item.distanciaKm,
+              distancia: rotuloDistancia(item),
               prioridade: item.prioridade.nivel,
               relatos: item.relatos,
             ),
@@ -128,7 +129,8 @@ class SituacaoFocos extends StatelessWidget {
           Expanded(
             child: Text(
               'Não foi possível atualizar. Mostrando os focos salvos '
-              '(${quando.toLowerCase()}).',
+              '(${quando.toLowerCase()}).'
+              '${_estimativa(focos.vento)}',
             ),
           ),
         ],
@@ -137,16 +139,23 @@ class SituacaoFocos extends StatelessWidget {
   }
 }
 
+/// Avisa que a fumaça está estimada pelo vento salvo (#25).
+String _estimativa(Vento? vento) => vento == null || vento.velocidadeKmh <= 0
+    ? ''
+    : ' A fumaça foi estimada pelo vento de '
+          '${vento.velocidadeKmh.round()} km/h vindo do ${vento.origem} '
+          '(Open-Meteo).';
+
 class _ItemFoco extends StatelessWidget {
   const _ItemFoco({
     required this.foco,
-    required this.distanciaKm,
+    required this.distancia,
     required this.prioridade,
     required this.relatos,
   });
 
   final Foco foco;
-  final double distanciaKm;
+  final String distancia;
   final NivelPrioridade prioridade;
   final int relatos;
 
@@ -164,7 +173,7 @@ class _ItemFoco extends StatelessWidget {
         leading: Icon(Icons.local_fire_department, color: cor, size: 32),
         title: Text(foco.local ?? 'Município não informado'),
         subtitle: Text(
-          '${Formatacao.distancia(distanciaKm)} · '
+          '$distancia · '
           'risco ${foco.risco.rotulo.toLowerCase()}\n'
           'Detectado ${Formatacao.dia(foco.detectadoEm).toLowerCase()}'
           '${relatos > 0 ? '\n${rotuloRelatos(relatos)} de fumaça' : ''}',
@@ -175,6 +184,12 @@ class _ItemFoco extends StatelessWidget {
     );
   }
 }
+
+/// Distância até o foco ou, quando o INPE não atualizou, até a fumaça
+/// estimada pelo vento (#25).
+String rotuloDistancia(FocoPriorizado item) => item.estimado
+    ? 'fumaça estimada a ${Formatacao.distancia(item.distanciaKm)}'
+    : Formatacao.distancia(item.distanciaKm);
 
 /// "1 relato", "3 relatos".
 String rotuloRelatos(int quantidade) =>

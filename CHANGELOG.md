@@ -4,6 +4,24 @@ Registro das alterações realizadas no projeto **QueimadaZero**.
 
 O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [0.28.0] - 2026-12-03
+
+Qualidade do ar com atualização a cada 5 minutos e a aba completa (#17).
+
+### Adicionado
+
+* Atualização automática da qualidade do ar a cada 5 minutos, como pede o enunciado. O card da Home e a aba usam o mesmo provider, então a API é chamada uma vez só.
+* Aba "Qualidade do ar" no lugar da tela "Em construção", como a tela do protótipo: local consultado, índice grande com o nível, escala com o nome das 5 faixas, orientação, MP2.5, card "O que fazer agora" com 3 cuidados para cada nível e o botão "Ver orientações de proteção", que abre as dicas.
+* Na aba, puxar para baixo atualiza. Sem dado nenhum, aparece o erro com "Tentar novamente"; com dado salvo, aparece o horário dele.
+* Testes da aba, da atualização a cada 5 minutos, dos cuidados de cada nível e do índice na prioridade dos focos.
+
+### Alterado
+
+* O índice da qualidade do ar entra na prioridade dos focos (#23), pelo `indiceQualidadeArProvider`.
+* A escala das 5 faixas virou o widget `EscalaQualidadeAr`, usado no card e na aba.
+
+---
+
 ## [0.27.0] - 2026-12-02
 
 Home com o card de qualidade do ar (#10).

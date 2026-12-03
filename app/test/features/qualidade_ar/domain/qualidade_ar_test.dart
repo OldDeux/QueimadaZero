@@ -39,6 +39,12 @@ void main() {
     expect(NivelQualidadeAr.doIndice(500), NivelQualidadeAr.pessima);
   });
 
+  test('cada nível tem 3 cuidados para "O que fazer agora"', () {
+    for (final nivel in NivelQualidadeAr.values) {
+      expect(nivel.cuidados, hasLength(3), reason: nivel.rotulo);
+    }
+  });
+
   test('os nomes são os mesmos da escala do protótipo', () {
     expect(NivelQualidadeAr.values.map((n) => n.rotulo), [
       'Boa',

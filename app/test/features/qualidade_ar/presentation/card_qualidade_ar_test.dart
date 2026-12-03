@@ -170,4 +170,26 @@ void main() {
       findsOneWidget,
     );
   });
+
+  testWidgets('atualiza sozinho a cada 5 minutos (#17)', (tester) async {
+    final repo = _RepositorioFalso([
+      Future.value(Success(_moderada)),
+      Future.value(
+        Success(QualidadeAr(indice: 130, pm25: 50, atualizadoEm: _medicao)),
+      ),
+    ]);
+    await _abrir(tester, repo);
+    await tester.pumpAndSettle();
+    expect(find.text('78'), findsOneWidget);
+
+    await tester.pump(intervaloQualidadeAr - const Duration(seconds: 1));
+    expect(repo.chamadas, 1);
+
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+
+    expect(repo.chamadas, 2);
+    expect(find.text('130'), findsOneWidget);
+    expect(find.text('Ruim'), findsOneWidget);
+  });
 }

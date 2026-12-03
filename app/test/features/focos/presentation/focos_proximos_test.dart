@@ -23,6 +23,7 @@ import 'package:queimada_zero/main.dart';
 import '../../../helpers/qualidade_ar_falsa.dart';
 import '../../alertas/fakes.dart';
 import '../../localizacao/fakes.dart';
+import '../../usuario/fakes.dart';
 import '../mapa_falso.dart';
 
 /// Repositório que devolve [resultado] e conta as consultas.
@@ -69,6 +70,7 @@ Future<void> _abrirApp(
     ProviderScope(
       retry: semNovaTentativa,
       overrides: [
+        usuarioQueEntrou(),
         gpsDataSourceProvider.overrideWithValue(_gps),
         preferenciasLocalizacaoDataSourceProvider.overrideWithValue(
           PreferenciasFake(ativado: localizacao),

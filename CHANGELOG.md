@@ -4,7 +4,7 @@ Registro das alterações realizadas no projeto **QueimadaZero**.
 
 O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
-## [0.26.0] - 2026-12-02
+## [0.27.0] - 2026-12-02
 
 Home com o card de qualidade do ar (#10).
 
@@ -28,6 +28,25 @@ Home com o card de qualidade do ar (#10).
 
 * O cache completo, com leitura offline first, é da issue #18 e a atualização a cada 5 minutos, da #17.
 * O alerta de proximidade continua a 2 toques pelo sino do topo.
+
+---
+
+## [0.26.0] - 2026-12-02
+
+Tela de entrada com o nome (#9).
+
+### Adicionado
+
+* Feature `usuario` na Clean Architecture: entidade `Usuario` com a regra do nome (obrigatório, com letras, de 2 a 40), casos de uso `Entrar`, `BuscarUsuario` e `Sair`, e o nome salvo no celular com o `shared_preferences`.
+* Tela "Como podemos te chamar?" na primeira vez que o app abre, com o campo de nome em alto contraste, o aviso de que o nome fica só no celular e de que os relatos continuam anônimos, e o botão "Entrar".
+* Nas configurações, o card "Você" com o nome e o botão "Sair", que volta para a tela de entrada.
+* Testes da regra do nome, do repositório e do fluxo: primeira vez, nome vazio, entrar, quem já entrou, erro ao salvar e sair.
+
+### Alterado
+
+* O roteador manda para a tela de entrada enquanto não houver nome salvo. Enquanto lê o nome, o app mostra só o fundo, sem piscar outra tela.
+* Os testes que abrem o app inteiro já começam com alguém que entrou.
+* `justificativas.md` e `navegacao.md`: a decisão de não ter login mudou para a entrada só com o nome, a pedido da professora.
 
 ---
 

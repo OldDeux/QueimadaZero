@@ -12,6 +12,7 @@ import 'package:queimada_zero/main.dart';
 
 import '../../focos/mapa_falso.dart';
 import '../../localizacao/fakes.dart';
+import '../../usuario/fakes.dart';
 import '../fakes.dart';
 
 late GpsFake _gps;
@@ -28,6 +29,7 @@ Future<void> _abrirApp(WidgetTester tester) async {
     ProviderScope(
       retry: semNovaTentativa,
       overrides: [
+        usuarioQueEntrou(),
         gpsDataSourceProvider.overrideWithValue(_gps),
         preferenciasLocalizacaoDataSourceProvider.overrideWithValue(
           _localizacao,

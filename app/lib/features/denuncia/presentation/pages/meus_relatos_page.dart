@@ -9,7 +9,8 @@ import '../../domain/entities/relato_pendente.dart';
 import '../providers/fila_relatos_providers.dart';
 import '../providers/historico_envios_providers.dart';
 
-/// Histórico local: relatos esperando envio (#29) e envios registrados (#28).
+/// Histórico local dos relatos na fila (#29) e dos envios registrados (#28).
+/// Os relatos são enviados anonimamente ao Firestore (#26).
 class MeusRelatosPage extends ConsumerWidget {
   const MeusRelatosPage({super.key});
 

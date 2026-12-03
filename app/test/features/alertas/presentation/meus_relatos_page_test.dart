@@ -70,16 +70,16 @@ void main() {
     await _abrir(
       tester,
       fila: FilaEmMemoria([
-        relatoPendente([1], descricao: 'Fumaça na encosta'),
+        relatoPendente([1], descricao: 'Fumaca na encosta'),
       ]),
+      envio: EnvioFake(),
     );
 
     expect(find.text('Esperando envio'), findsOneWidget);
-    expect(find.textContaining('Fumaça na encosta'), findsOneWidget);
+    expect(find.textContaining('Fumaca na encosta'), findsOneWidget);
     expect(find.text('Nenhum relato cadastrado'), findsNothing);
-    // Sem o Firestore (#26), avisa que o envio ainda não existe.
     expect(
-      find.textContaining('ainda está em desenvolvimento'),
+      find.text('Saem sozinhos quando a internet voltar.'),
       findsOneWidget,
     );
   });

@@ -1,12 +1,16 @@
 import 'dart:async';
 
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/usecase/usecase.dart';
 import '../../../focos/data/datasources/focos_demonstracao_datasource.dart';
+import '../../data/datasources/denuncia_remote_datasource.dart';
 import '../../data/datasources/fila_relatos_local_datasource.dart';
 import '../../data/repositories/envio_demonstracao_repository.dart';
+import '../../data/repositories/envio_relatos_firebase_repository.dart';
 import '../../data/repositories/fila_relatos_repository_impl.dart';
 import '../../domain/entities/relato_pendente.dart';
 import '../../domain/repositories/fila_relatos_repository.dart';
@@ -24,15 +28,24 @@ final filaRelatosRepositoryProvider = Provider<FilaRelatosRepository>(
       FilaRelatosRepositoryImpl(ref.watch(filaRelatosLocalDataSourceProvider)),
 );
 
-/// Envio ao servidor, ou `null` enquanto não existe.
-///
-/// A implementação real grava no Firestore (#26). Até lá, só o modo de
-/// demonstração envia, e os relatos de verdade esperam na fila.
+/// Envio anônimo ao Firebase (#26). Nos testes, troque com
+/// `overrideWithValue`.
+final denunciaRemoteDataSourceProvider = Provider<DenunciaRemoteDataSource>(
+  (ref) => FirestoreDenunciaDataSource(
+    firestore: () => FirebaseFirestore.instance,
+    auth: () => FirebaseAuth.instance,
+  ),
+);
+
+/// Envio ao servidor: o Firestore (#26), ou o envio de mentira no modo de
+/// demonstração. Fica `null` só quando um teste quer a fila sem servidor.
 final envioRelatosRepositoryProvider = Provider<EnvioRelatosRepository?>((ref) {
   if (FocosDemonstracaoDataSource.ativa) {
     return const EnvioDemonstracaoRepository();
   }
-  return null;
+  return EnvioRelatosFirebaseRepository(
+    ref.watch(denunciaRemoteDataSourceProvider),
+  );
 });
 
 /// Chame ao tocar em "Enviar relato" (#12).

@@ -6,6 +6,7 @@ import '../entities/identificador_relato.dart';
 import '../entities/relato_pendente.dart';
 import '../repositories/envios_repository.dart';
 import '../repositories/fila_relatos_repository.dart';
+import '../repositories/historico_envios_repository.dart';
 
 final class NovoRelato {
   const NovoRelato({
@@ -98,11 +99,15 @@ final class ResumoEnvio {
 /// O id do documento é o hash da foto, então mesmo que o app feche entre o
 /// envio e o registro, o reenvio não cria um relato repetido no Firestore.
 class EnviarFila implements UseCase<ResumoEnvio, NoParams> {
-  const EnviarFila(this._fila, this._envio, this._envios);
+  const EnviarFila(this._fila, this._envio, this._envios, {this._historico});
 
   final FilaRelatosRepository _fila;
   final EnvioRelatosRepository _envio;
   final EnviosRepository _envios;
+
+  /// Onde guardar a posição, a hora e a descrição dos enviados (#82). Uma
+  /// falha ao guardar não atrapalha o envio.
+  final HistoricoEnviosRepository? _historico;
 
   @override
   Future<Result<ResumoEnvio>> call(NoParams _) async {
@@ -117,12 +122,14 @@ class EnviarFila implements UseCase<ResumoEnvio, NoParams> {
     var enviados = 0;
     for (final relato in pendentes) {
       if (await _envios.jaEnviado(relato.id) case Success(value: true)) {
+        await _historico?.guardarDetalhes(relato);
         await _fila.remover(relato.id);
         continue;
       }
       switch (await _envio.enviar(relato)) {
         case Success():
           await _envios.registrarEnvio(relato.id);
+          await _historico?.guardarDetalhes(relato);
           await _fila.remover(relato.id);
           enviados++;
         case Failed(:final failure):

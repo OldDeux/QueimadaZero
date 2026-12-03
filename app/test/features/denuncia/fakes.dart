@@ -3,10 +3,12 @@ import 'dart:typed_data';
 import 'package:queimada_zero/core/error/exceptions.dart';
 import 'package:queimada_zero/core/error/failures.dart';
 import 'package:queimada_zero/core/result.dart';
+import 'package:queimada_zero/features/denuncia/data/datasources/detalhes_envios_local_datasource.dart';
 import 'package:queimada_zero/features/denuncia/data/datasources/envios_local_datasource.dart';
 import 'package:queimada_zero/features/denuncia/data/datasources/fila_relatos_local_datasource.dart';
 import 'package:queimada_zero/features/denuncia/domain/entities/foto.dart';
 import 'package:queimada_zero/features/denuncia/domain/entities/identificador_relato.dart';
+import 'package:queimada_zero/features/denuncia/domain/entities/relato_enviado.dart';
 import 'package:queimada_zero/features/denuncia/domain/entities/relato_pendente.dart';
 import 'package:queimada_zero/features/denuncia/domain/repositories/fila_relatos_repository.dart';
 
@@ -73,5 +75,23 @@ class EnvioFake implements EnvioRelatosRepository {
     if (falhar[relato.id.valor] case final falha?) return Failed(falha);
     enviados.add(relato.id.valor);
     return const Success(null);
+  }
+}
+
+/// Detalhes dos enviados (#82) guardados em memória.
+class DetalhesEmMemoria implements DetalhesEnviosLocalDataSource {
+  Map<String, DetalhesRelato> detalhes = {};
+  bool falhar = false;
+
+  @override
+  Future<Map<String, DetalhesRelato>> ler() async {
+    if (falhar) throw const CacheException();
+    return {...detalhes};
+  }
+
+  @override
+  Future<void> gravar(Map<String, DetalhesRelato> detalhes) async {
+    if (falhar) throw const CacheException();
+    this.detalhes = {...detalhes};
   }
 }

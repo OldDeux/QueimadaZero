@@ -3,27 +3,84 @@ import '../../../../core/error/failures.dart';
 import '../../../../core/result.dart';
 import '../../domain/entities/identificador_relato.dart';
 import '../../domain/entities/relato_enviado.dart';
+import '../../domain/entities/relato_pendente.dart';
 import '../../domain/repositories/historico_envios_repository.dart';
+import '../datasources/detalhes_envios_local_datasource.dart';
 import '../datasources/envios_local_datasource.dart';
+import 'envios_repository_impl.dart';
 
-/// Lê o mesmo registro de envios da issue #28, sem alterar seus dados.
+/// Lê o registro de envios da issue #28, sem alterá-lo, e junta os detalhes
+/// guardados no envio (#82).
 class HistoricoEnviosRepositoryImpl implements HistoricoEnviosRepository {
-  const HistoricoEnviosRepositoryImpl(this._local);
+  const HistoricoEnviosRepositoryImpl(this._local, this._detalhes);
 
   final EnviosLocalDataSource _local;
+  final DetalhesEnviosLocalDataSource _detalhes;
 
   @override
   Future<Result<List<RelatoEnviado>>> listar() async {
     try {
       final registros = await _local.lerEnvios();
+      final detalhes = await _lerDetalhes();
       final relatos = [
         for (final registro in registros.entries)
           RelatoEnviado(
             id: IdentificadorRelato(registro.key),
             enviadoEm: registro.value,
+            detalhes: detalhes[registro.key],
           ),
       ]..sort((a, b) => b.enviadoEm.compareTo(a.enviadoEm));
       return Success(relatos);
+    } on CacheException catch (e) {
+      return Failed(CacheFailure(e.message));
+    } catch (_) {
+      return const Failed(UnexpectedFailure());
+    }
+  }
+
+  @override
+  Future<Result<void>> guardarDetalhes(RelatoPendente relato) =>
+      _alterar((detalhes) {
+        detalhes[relato.id.valor] = DetalhesRelato(
+          latitude: relato.latitude,
+          longitude: relato.longitude,
+          relatadoEm: relato.criadoEm,
+          descricao: relato.descricao,
+          confirmadoEm: detalhes[relato.id.valor]?.confirmadoEm,
+        );
+      });
+
+  @override
+  Future<Result<void>> marcarConfirmado(IdentificadorRelato id, DateTime em) =>
+      _alterar((detalhes) {
+        if (detalhes[id.valor] case final atual?) {
+          detalhes[id.valor] = atual.confirmado(em);
+        }
+      });
+
+  /// Sem os detalhes, a lista aparece do mesmo jeito, só sem descrição e com
+  /// a hora do envio.
+  Future<Map<String, DetalhesRelato>> _lerDetalhes() async {
+    try {
+      return await _detalhes.ler();
+    } on CacheException {
+      return {};
+    }
+  }
+
+  Future<Result<void>> _alterar(
+    void Function(Map<String, DetalhesRelato> detalhes) alteracao,
+  ) async {
+    try {
+      final detalhes = await _detalhes.ler();
+      alteracao(detalhes);
+      // Os mais antigos saem primeiro, com o mesmo limite do registro (#28).
+      final maisNovos = detalhes.entries.toList()
+        ..sort((a, b) => b.value.relatadoEm.compareTo(a.value.relatadoEm));
+      await _detalhes.gravar(
+        Map.fromEntries(maisNovos.take(EnviosRepositoryImpl.limite)),
+      );
+      return const Success(null);
     } on CacheException catch (e) {
       return Failed(CacheFailure(e.message));
     } catch (_) {

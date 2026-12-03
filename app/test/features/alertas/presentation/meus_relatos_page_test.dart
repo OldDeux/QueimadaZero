@@ -5,10 +5,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:queimada_zero/core/error/exceptions.dart';
 import 'package:queimada_zero/core/error/failures.dart';
+import 'package:queimada_zero/features/denuncia/domain/entities/identificador_relato.dart';
+import 'package:queimada_zero/features/denuncia/domain/entities/relato_enviado.dart';
+import 'package:queimada_zero/features/denuncia/domain/entities/relato_fumaca.dart';
+import 'package:queimada_zero/features/denuncia/domain/entities/relato_pendente.dart';
 import 'package:queimada_zero/features/denuncia/domain/repositories/fila_relatos_repository.dart';
 import 'package:queimada_zero/features/denuncia/presentation/pages/meus_relatos_page.dart';
 import 'package:queimada_zero/features/denuncia/presentation/providers/denuncia_providers.dart';
 import 'package:queimada_zero/features/denuncia/presentation/providers/fila_relatos_providers.dart';
+import 'package:queimada_zero/features/denuncia/presentation/providers/historico_envios_providers.dart';
+import 'package:queimada_zero/features/denuncia/presentation/providers/relatos_providers.dart';
+import 'package:queimada_zero/features/focos/presentation/providers/focos_providers.dart';
 
 import '../../denuncia/fakes.dart';
 
@@ -18,6 +25,9 @@ Future<void> _abrir(
   EnviosEmMemoria? envios,
   Stream<bool>? conexao,
   EnvioRelatosRepository? envio,
+  DetalhesEmMemoria? detalhes,
+  RelatosAgrupados? agrupados,
+  DateTime? agora,
 }) async {
   await tester.pumpWidget(
     ProviderScope(
@@ -31,6 +41,11 @@ Future<void> _abrir(
         ),
         conexaoProvider.overrideWith((ref) => conexao ?? Stream.value(false)),
         envioRelatosRepositoryProvider.overrideWithValue(envio),
+        detalhesEnviosLocalDataSourceProvider.overrideWithValue(
+          detalhes ?? DetalhesEmMemoria(),
+        ),
+        relatosAgrupadosProvider.overrideWith((ref) async => agrupados),
+        if (agora != null) agoraProvider.overrideWithValue(() => agora),
       ],
       child: const MaterialApp(home: MeusRelatosPage()),
     ),
@@ -58,8 +73,7 @@ void main() {
     await _abrir(tester);
 
     expect(find.text('Nenhum relato cadastrado'), findsOneWidget);
-    expect(find.text('Enviado'), findsOneWidget);
-    expect(find.text('Na fila'), findsOneWidget);
+    expect(find.text('Como funciona a confirmação'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -121,7 +135,13 @@ void main() {
       tester.getTopLeft(_registro(novo)).dy,
       lessThan(tester.getTopLeft(_registro(antigo)).dy),
     );
-    expect(find.text('ID: ${novo.substring(0, 12)}…'), findsOneWidget);
+    // Sem detalhes guardados, mostra o protocolo pela hora do envio.
+    expect(
+      find.textContaining(
+        IdentificadorRelato(novo).protocolo(DateTime(2026, 12, 1, 15)),
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('não mostra um relato confirmado duas vezes', (tester) async {
@@ -233,4 +253,114 @@ void main() {
       },
     );
   }
+
+  group('status e filtros (#82)', () {
+    final agora = DateTime(2026, 12, 3, 15);
+    final confirmado = relatoPendente([1], descricao: 'Fumaça perto da mata');
+    final esperando = relatoPendente([2], descricao: 'Odor forte e névoa');
+    final antigo = relatoPendente([3], descricao: 'Fumaça no terreno baldio');
+
+    DetalhesRelato detalhe(DateTime relatadoEm, String descricao) =>
+        DetalhesRelato(
+          latitude: -12.97,
+          longitude: -38.51,
+          relatadoEm: relatadoEm,
+          descricao: descricao,
+        );
+
+    Future<DetalhesEmMemoria> abrirComTres(WidgetTester tester) async {
+      await tester.binding.setSurfaceSize(const Size(400, 1400));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final umaHora = agora.subtract(const Duration(hours: 1));
+      final doisDias = agora.subtract(const Duration(days: 2));
+      final detalhes = DetalhesEmMemoria()
+        ..detalhes = {
+          confirmado.id.valor: detalhe(umaHora, 'Fumaça perto da mata'),
+          esperando.id.valor: detalhe(umaHora, 'Odor forte e névoa'),
+          antigo.id.valor: detalhe(doisDias, 'Fumaça no terreno baldio'),
+        };
+      await _abrir(
+        tester,
+        envios: EnviosEmMemoria()
+          ..envios = {
+            confirmado.id.valor: umaHora,
+            esperando.id.valor: umaHora,
+            antigo.id.valor: doisDias,
+          },
+        detalhes: detalhes,
+        agora: agora,
+        // O relato confirmado está num grupo com um foco do INPE.
+        agrupados: RelatosAgrupados(
+          grupos: [
+            GrupoRelatos(
+              latitude: -12.97,
+              longitude: -38.51,
+              focoId: 'foco-1',
+              relatos: [
+                RelatoFumaca(
+                  id: confirmado.id.valor,
+                  latitude: -12.97,
+                  longitude: -38.51,
+                  enviadoEm: umaHora,
+                ),
+              ],
+            ),
+          ],
+        ),
+      );
+      return detalhes;
+    }
+
+    Finder selo(RelatoPendente relato, String status) => find.descendant(
+      of: _registro(relato.id.valor),
+      matching: find.text(status),
+    );
+
+    testWidgets('mostra a descrição, o protocolo e o status de cada um', (
+      tester,
+    ) async {
+      await abrirComTres(tester);
+
+      expect(find.text('Todos (3)'), findsOneWidget);
+      expect(find.text('Fumaça perto da mata'), findsOneWidget);
+      expect(selo(confirmado, 'Confirmado'), findsOneWidget);
+      expect(selo(esperando, 'Enviado'), findsOneWidget);
+      expect(selo(antigo, 'Não confirmado'), findsOneWidget);
+    });
+
+    testWidgets('os filtros mostram só os relatos daquele status', (
+      tester,
+    ) async {
+      await abrirComTres(tester);
+
+      await tester.ensureVisible(find.text('Confirmados'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Confirmados'));
+      await tester.pumpAndSettle();
+      expect(_registro(confirmado.id.valor), findsOneWidget);
+      expect(_registro(esperando.id.valor), findsNothing);
+      expect(_registro(antigo.id.valor), findsNothing);
+
+      await tester.ensureVisible(find.text('Não confirmados'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Não confirmados'));
+      await tester.pumpAndSettle();
+      expect(_registro(antigo.id.valor), findsOneWidget);
+      expect(_registro(confirmado.id.valor), findsNothing);
+
+      await tester.ensureVisible(find.text('Todos (3)'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Todos (3)'));
+      await tester.pumpAndSettle();
+      expect(_registro(esperando.id.valor), findsOneWidget);
+    });
+
+    testWidgets('a confirmação fica guardada no celular', (tester) async {
+      final detalhes = await abrirComTres(tester);
+      await tester.pumpAndSettle();
+
+      expect(detalhes.detalhes[confirmado.id.valor]!.confirmadoEm, agora);
+      expect(detalhes.detalhes[esperando.id.valor]!.confirmadoEm, isNull);
+    });
+  });
 }

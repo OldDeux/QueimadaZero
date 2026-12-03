@@ -36,7 +36,7 @@ flowchart TD
 | `/entrar` | Entrada com o nome, obrigatório. Aparece até a pessoa entrar e volta quando ela sai | Tela cheia, sem menu | #9 |
 | `/mapa` | Home: card de qualidade do ar (#10), focos perto de você no mapa ou em lista (#11 e #16) e o botão "Estou vendo fumaça" | Aba (inicial) | #10 e #11 |
 | `/relatos` | Meus relatos | Aba | #14 |
-| `/qualidade-ar` | Qualidade do ar | Aba | #17 |
+| `/qualidade-ar` | Qualidade do ar: índice, nível, escala, o que fazer agora e o atalho para as orientações. Atualiza a cada 5 minutos | Aba | #17 |
 | `/dicas` | Orientações (dicas respiratórias) | Aba | #13 |
 | `/relatar` | Relato de fumaça | Por cima do menu | #12 |
 | `/alertas` | Alertas recebidos | Por cima do menu | #14 |

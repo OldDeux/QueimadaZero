@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 
@@ -77,12 +79,21 @@ final localQualidadeArProvider = Provider<LocalQualidadeAr>((ref) {
 
 double _arredondar(double grau) => (grau * 100).roundToDouble() / 100;
 
-/// Qualidade do ar atual onde a pessoa está.
+/// De quanto em quanto tempo a qualidade do ar é atualizada sozinha, como
+/// pede o enunciado (#17).
+const intervaloQualidadeAr = Duration(minutes: 5);
+
+/// Qualidade do ar atual onde a pessoa está. O card da Home e a aba
+/// "Qualidade do ar" usam este mesmo provider.
 ///
-/// Se a API falhar, o repositório devolve o último dado salvo no celular
-/// ([QualidadeAr.doCache]). E ao recarregar com `ref.invalidate`, o Riverpod
-/// mantém o último valor na tela se a nova busca falhar.
+/// Busca de novo a cada [intervaloQualidadeAr]. Se a API falhar, o
+/// repositório devolve o último dado salvo no celular ([QualidadeAr.doCache]).
+/// E ao recarregar, o Riverpod mantém o último valor na tela se a nova busca
+/// falhar.
 final qualidadeArAtualProvider = FutureProvider<QualidadeAr>((ref) async {
+  final timer = Timer(intervaloQualidadeAr, ref.invalidateSelf);
+  ref.onDispose(timer.cancel);
+
   final buscar = ref.watch(buscarQualidadeArProvider);
   final resultado = await buscar(ref.watch(localQualidadeArProvider).posicao);
   return resultado.getOrThrow();

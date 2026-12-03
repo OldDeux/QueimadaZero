@@ -7,6 +7,7 @@ import '../../../../core/geo/distancia.dart';
 
 import '../../../denuncia/presentation/providers/relatos_providers.dart';
 import '../../../localizacao/presentation/providers/localizacao_providers.dart';
+import '../../../qualidade_ar/presentation/providers/qualidade_ar_providers.dart';
 import '../../data/datasources/focos_demonstracao_datasource.dart';
 import '../../data/datasources/focos_local_datasource.dart';
 import '../../data/datasources/focos_remote_datasource.dart';
@@ -112,11 +113,13 @@ final fumacaEstimadaProvider = Provider<Map<String, FumacaEstimada>>((ref) {
 
 // Prioridade dos focos (#23).
 
-/// Índice US AQI onde a pessoa está, usado na prioridade dos focos.
+/// Índice US AQI onde a pessoa está, usado na prioridade dos focos (#17).
 ///
-/// Fica `null` até a home com a qualidade do ar (#10) entrar na `main`.
-/// Depois, basta devolver aqui o índice do provider da qualidade do ar.
-final indiceQualidadeArProvider = Provider<int?>((ref) => null);
+/// Vem da mesma consulta do card de qualidade do ar. Fica `null` enquanto
+/// carrega ou se não houver dado, e aí a prioridade deixa o ar fora da conta.
+final indiceQualidadeArProvider = Provider<int?>(
+  (ref) => ref.watch(qualidadeArAtualProvider).value?.indice,
+);
 
 /// Quantos relatos de fumaça foram agrupados com cada foco, pelo id do foco
 /// (#24).

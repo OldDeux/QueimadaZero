@@ -6,10 +6,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:queimada_zero/core/error/failures.dart';
 import 'package:queimada_zero/core/result.dart';
 import 'package:queimada_zero/core/theme/app_theme.dart';
+import 'package:queimada_zero/features/focos/presentation/providers/focos_providers.dart';
 import 'package:queimada_zero/features/localizacao/domain/entities/posicao.dart';
 import 'package:queimada_zero/features/localizacao/presentation/providers/localizacao_providers.dart';
 import 'package:queimada_zero/features/qualidade_ar/domain/entities/qualidade_ar.dart';
 import 'package:queimada_zero/features/qualidade_ar/domain/repositories/qualidade_ar_repository.dart';
+import 'package:queimada_zero/features/qualidade_ar/presentation/pages/qualidade_ar_page.dart';
 import 'package:queimada_zero/features/qualidade_ar/presentation/providers/qualidade_ar_providers.dart';
 import 'package:queimada_zero/features/qualidade_ar/presentation/widgets/card_qualidade_ar.dart';
 import 'package:queimada_zero/main.dart';
@@ -47,6 +49,7 @@ Future<void> _abrir(
   WidgetTester tester,
   QualidadeArRepository repo, {
   GpsFake? gps,
+  Widget child = const CardQualidadeAr(),
 }) async {
   await tester.pumpWidget(
     ProviderScope(
@@ -60,7 +63,7 @@ Future<void> _abrir(
       ],
       child: MaterialApp(
         theme: AppTheme.claro,
-        home: const Scaffold(body: CardQualidadeAr()),
+        home: Scaffold(body: child),
       ),
     ),
   );
@@ -169,5 +172,46 @@ void main() {
       find.text('Não deu para atualizar. Mostrando o dado das $_horaMedicao.'),
       findsOneWidget,
     );
+  });
+
+  testWidgets('a aba mostra AQI, MP2.5 e atualiza em cinco minutos', (
+    tester,
+  ) async {
+    final outraMedicao = QualidadeAr(
+      indice: 102,
+      pm25: 31.2,
+      atualizadoEm: DateTime.utc(2026, 11, 24, 17, 37),
+    );
+    final repo = _RepositorioFalso([
+      Future.value(Success(_moderada)),
+      Future.value(Success(outraMedicao)),
+    ]);
+    await _abrir(tester, repo, child: const QualidadeArPage());
+    await tester.pumpAndSettle();
+
+    expect(find.text('78'), findsOneWidget);
+    expect(find.text('24.5 µg/m³'), findsOneWidget);
+    expect(find.text('Sobre o índice'), findsOneWidget);
+    expect(find.text('Em construção'), findsNothing);
+
+    await tester.pump(intervaloAtualizacaoQualidadeAr);
+    await tester.pumpAndSettle();
+
+    expect(repo.chamadas, 2);
+    expect(find.text('31.2 µg/m³'), findsOneWidget);
+    expect(find.text('Ruim'), findsOneWidget);
+  });
+
+  test('a prioridade recebe o AQI atual', () async {
+    final container = ProviderContainer(
+      overrides: [
+        qualidadeArAtualProvider.overrideWith((ref) async => _moderada),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    await container.read(qualidadeArAtualProvider.future);
+
+    expect(container.read(indiceQualidadeArProvider), 78);
   });
 }

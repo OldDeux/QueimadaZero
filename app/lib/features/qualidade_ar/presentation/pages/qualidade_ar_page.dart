@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/presentation/acoes_topo.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../domain/entities/qualidade_ar.dart';
 import '../providers/qualidade_ar_providers.dart';
 import '../widgets/card_qualidade_ar.dart';
 
@@ -40,7 +41,7 @@ class QualidadeArPage extends ConsumerWidget {
 class _InformacoesPm25 extends StatelessWidget {
   const _InformacoesPm25({required this.qualidade});
 
-  final AsyncValue qualidade;
+  final AsyncValue<QualidadeAr> qualidade;
 
   @override
   Widget build(BuildContext context) {
@@ -56,7 +57,7 @@ class _InformacoesPm25 extends StatelessWidget {
             const SizedBox(height: 8),
             if (qualidade.hasValue) ...[
               Text(
-                '${(qualidade.value.pm25 as double).toStringAsFixed(1)} µg/m³',
+                '${qualidade.requireValue.pm25.toStringAsFixed(1)} µg/m³',
                 style: textos.headlineMedium,
               ),
               const SizedBox(height: 8),

@@ -86,7 +86,7 @@ double _arredondar(double grau) => (grau * 100).roundToDouble() / 100;
 /// mantém o último valor na tela se a nova busca falhar.
 final qualidadeArAtualProvider = FutureProvider<QualidadeAr>((ref) async {
   final timer = Timer(
-    const Duration(minutes: 5),
+    intervaloAtualizacaoQualidadeAr,
     ref.invalidateSelf,
   );
   ref.onDispose(timer.cancel);
@@ -95,3 +95,5 @@ final qualidadeArAtualProvider = FutureProvider<QualidadeAr>((ref) async {
   final resultado = await buscar(ref.watch(localQualidadeArProvider).posicao);
   return resultado.getOrThrow();
 });
+
+const intervaloAtualizacaoQualidadeAr = Duration(minutes: 5);

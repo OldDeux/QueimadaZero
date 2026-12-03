@@ -4,17 +4,32 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/presentation/acoes_topo.dart';
 import '../../../../core/presentation/formatacao.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../domain/entities/relato_enviado.dart';
 import '../../domain/entities/relato_pendente.dart';
 import '../providers/fila_relatos_providers.dart';
+import '../providers/historico_envios_providers.dart';
 
-/// Histórico dos relatos. Por enquanto mostra os relatos que esperam envio
-/// na fila (#29); os enviados entram com o Firestore (#26).
+/// Histórico local: relatos esperando envio (#29) e envios registrados (#28).
 class MeusRelatosPage extends ConsumerWidget {
   const MeusRelatosPage({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final fila = ref.watch(filaRelatosProvider).value ?? const [];
+    final estadoFila = ref.watch(filaRelatosProvider);
+    final estadoHistorico = ref.watch(historicoEnviosProvider);
+    final enviados = estadoHistorico.value ?? const <RelatoEnviado>[];
+    final idsEnviados = enviados.map((relato) => relato.id).toSet();
+    // Se a remoção de um relato da fila falhar, não exiba os dois status.
+    final fila = (estadoFila.value ?? const <RelatoPendente>[])
+        .where((relato) => !idsEnviados.contains(relato.id))
+        .toList();
+    final vazio =
+        !estadoFila.isLoading &&
+        !estadoFila.hasError &&
+        !estadoHistorico.isLoading &&
+        !estadoHistorico.hasError &&
+        fila.isEmpty &&
+        enviados.isEmpty;
     final enviando = ref.watch(enviadorFilaProvider);
     final semServidor = ref.watch(envioRelatosRepositoryProvider) == null;
     final offline = ref.watch(conexaoProvider).value == false;
@@ -36,6 +51,13 @@ class MeusRelatosPage extends ConsumerWidget {
               'Aqui você poderá acompanhar os relatos enviados e o status de cada um.',
             ),
             const SizedBox(height: 20),
+            if (estadoFila.isLoading && fila.isEmpty)
+              const _CarregandoLeitura(mensagem: 'Carregando a fila...'),
+            if (estadoFila.hasError)
+              _FalhaLeitura(
+                mensagem: 'Não foi possível ler os relatos na fila.',
+                onRetry: () => ref.invalidate(filaRelatosProvider),
+              ),
             if (fila.isNotEmpty) ...[
               Semantics(
                 header: true,
@@ -68,7 +90,28 @@ class MeusRelatosPage extends ConsumerWidget {
                 ),
               ),
               const SizedBox(height: 24),
-            ] else
+            ],
+            if (estadoHistorico.isLoading && enviados.isEmpty)
+              const _CarregandoLeitura(mensagem: 'Carregando o histórico...'),
+            if (estadoHistorico.hasError)
+              _FalhaLeitura(
+                mensagem: 'Não foi possível ler o histórico de envios.',
+                onRetry: () => ref.invalidate(historicoEnviosProvider),
+              ),
+            if (enviados.isNotEmpty) ...[
+              Semantics(
+                header: true,
+                child: Text(
+                  'Relatos enviados',
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+              ),
+              const SizedBox(height: 4),
+              const Text('Registros de envio guardados neste dispositivo.'),
+              for (final relato in enviados) _RelatoEnviado(relato: relato),
+              const SizedBox(height: 24),
+            ],
+            if (vazio)
               Card(
                 child: Padding(
                   padding: const EdgeInsets.symmetric(
@@ -90,7 +133,7 @@ class MeusRelatosPage extends ConsumerWidget {
                       ),
                       const SizedBox(height: 8),
                       const Text(
-                        'Nenhum relato esperando envio. A lista dos relatos já enviados ainda está em desenvolvimento.',
+                        'Seus relatos na fila e os envios registrados aparecerão aqui.',
                         textAlign: TextAlign.center,
                       ),
                     ],
@@ -106,13 +149,13 @@ class MeusRelatosPage extends ConsumerWidget {
             const _StatusRelato(
               icone: Icons.check_circle_outline,
               titulo: 'Enviado',
-              descricao: 'O relato foi transmitido com sucesso.',
+              descricao: 'O envio do relato foi registrado no dispositivo.',
               cor: AppColors.verde,
             ),
             const _StatusRelato(
               icone: Icons.schedule_outlined,
               titulo: 'Na fila',
-              descricao: 'O relato aguarda conexão para ser enviado.',
+              descricao: 'O relato aguarda envio ao servidor.',
               cor: AppColors.laranjaEscuro,
             ),
           ],
@@ -171,6 +214,84 @@ class _RelatoNaFila extends StatelessWidget {
       ),
     );
   }
+}
+
+class _RelatoEnviado extends StatelessWidget {
+  const _RelatoEnviado({required this.relato});
+
+  final RelatoEnviado relato;
+
+  @override
+  Widget build(BuildContext context) {
+    final id = relato.id.valor;
+    final resumo = id.length > 12 ? '${id.substring(0, 12)}…' : id;
+    return Card(
+      key: ValueKey('enviado-$id'),
+      margin: const EdgeInsets.only(top: 8),
+      child: ListTile(
+        leading: const Icon(
+          Icons.check_circle_outline,
+          color: AppColors.verde,
+          size: 28,
+        ),
+        title: const Text(
+          'Enviado',
+          style: TextStyle(fontWeight: FontWeight.w700),
+        ),
+        subtitle: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Enviado ${Formatacao.dia(relato.enviadoEm).toLowerCase()}'),
+            Tooltip(message: id, child: Text('ID: $resumo')),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _CarregandoLeitura extends StatelessWidget {
+  const _CarregandoLeitura({required this.mensagem});
+
+  final String mensagem;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 12),
+    child: Column(
+      children: [
+        const LinearProgressIndicator(),
+        const SizedBox(height: 8),
+        Text(mensagem),
+      ],
+    ),
+  );
+}
+
+class _FalhaLeitura extends StatelessWidget {
+  const _FalhaLeitura({required this.mensagem, required this.onRetry});
+
+  final String mensagem;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) => Card(
+    child: Padding(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(mensagem),
+          const SizedBox(height: 8),
+          OutlinedButton(
+            onPressed: onRetry,
+            child: const Text('Tentar novamente'),
+          ),
+        ],
+      ),
+    ),
+  );
 }
 
 class _StatusRelato extends StatelessWidget {

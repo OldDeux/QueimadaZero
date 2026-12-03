@@ -4,6 +4,24 @@ Registro das alterações realizadas no projeto **QueimadaZero**.
 
 O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [0.31.0] - 2026-12-03
+
+Tela de relato enviado (#81).
+
+### Adicionado
+
+* Tela "Obrigado por avisar!" depois de enviar um relato novo, como a tela 11 do protótipo: protocolo, hora do relato e os botões "Acompanhar relato" e "Voltar ao mapa".
+* A tela acompanha a fila e muda sozinha: "Enviando relato", "Relato enviado" (quando sai da fila) ou "Relato guardado" (esperando internet).
+* Protocolo curto no formato `#QZ-2026-A1B2C3`, tirado do hash da foto, para ser o mesmo em qualquer tela.
+* O voltar do celular nessa tela leva ao mapa, e não de volta ao formulário.
+* Testes da tela, do protocolo e da ida do formulário para a confirmação.
+
+### Alterado
+
+* Ao enviar um relato novo, o app abre a confirmação em vez do aviso rápido em "Meus relatos". Relato repetido continua com o aviso.
+
+---
+
 ## [0.30.0] - 2026-12-03
 
 Leitura das ocorrências do Firestore (#26).

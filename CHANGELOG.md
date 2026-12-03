@@ -31,6 +31,20 @@ Home com o card de qualidade do ar (#10).
 
 ---
 
+## [0.26.1] - 2026-12-02
+
+Modelagem do Firestore para a Unidade II.
+
+### Adicionado
+
+* `docs/modelagem-firestore.md` com o esquema das coleções, as regras de acesso, o fluxo da fila offline e o mapeamento das entidades Dart previsto para a integração com o Firestore.
+
+### Alterado
+
+* `README.md` com o link para a modelagem e o registro da contribuição na Unidade II.
+
+---
+
 ## [0.26.0] - 2026-12-02
 
 Tela de entrada com o nome (#9).

@@ -80,7 +80,7 @@ Se faltar um documento, houver campos divergentes ou o cliente tentar recriar um
 
 ## Mapeamento das classes Dart para o Firestore
 
-O `DenunciaModel` implementa o mapeamento de escrita de `RelatoPendente` em duas estruturas de dados. Converte coordenadas para `GeoPoint`, horário para `Timestamp`, foto para `Blob` e usa `FieldValue.serverTimestamp()` em `recebidaEm`. A tabela de leitura de `RelatoFumaca` continua como proposta para o agrupamento.
+O `DenunciaModel` implementa o mapeamento de escrita de `RelatoPendente` em duas estruturas de dados. Converte coordenadas para `GeoPoint`, horário para `Timestamp`, foto para `Blob` e usa `FieldValue.serverTimestamp()` em `recebidaEm`. A leitura de `ocorrencias` para `RelatoFumaca` também está implementada, no `DenunciaModel.relatoDaOcorrencia`.
 
 ### `RelatoPendente` → gravação do lote
 
@@ -116,7 +116,7 @@ O `DenunciaModel` implementa o mapeamento de escrita de `RelatoPendente` em duas
 | `RelatosAgrupados.grupos` | `List<GrupoRelatos>` | — | — | Resultado calculado pelo caso de uso. |
 | `RelatosAgrupados.relatosPorFoco`, `RelatosAgrupados.semFoco` | `Map<String, int>`, `List<GrupoRelatos>` | — | — | Contagem por foco e lista de grupos sem foco associado, calculadas no app. |
 
-`GrupoRelatos` e `RelatosAgrupados` não têm coleções próprias. Na Clean Architecture do projeto, os contratos `EnvioRelatosRepository` e `RelatosRepository` trabalham com os tipos Dart do domínio. A camada de dados realiza a conversão para o SDK na escrita e mantém `GeoPoint`, `Timestamp` e o lote fora do domínio. O adaptador de consulta por área ainda precisa implementar a conversão de leitura.
+`GrupoRelatos` e `RelatosAgrupados` não têm coleções próprias. Na Clean Architecture do projeto, os contratos `EnvioRelatosRepository` e `RelatosRepository` trabalham com os tipos Dart do domínio. A camada de dados realiza a conversão para o SDK na escrita e mantém `GeoPoint`, `Timestamp` e o lote fora do domínio. O `RelatosFirebaseRepository` lê as ocorrências das últimas 24 horas e filtra a área no celular.
 
 ## Autenticação e controle de acesso
 

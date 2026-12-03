@@ -4,6 +4,22 @@ Registro das alterações realizadas no projeto **QueimadaZero**.
 
 O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [0.30.0] - 2026-12-03
+
+Leitura das ocorrências do Firestore (#26).
+
+### Adicionado
+
+* Leitura das `ocorrencias` de todas as pessoas, com a sessão anônima. O `RelatosFirebaseRepository` traz as das últimas 24 horas (até 500) e deixa só as que estão na área de busca.
+* Com isso, o agrupamento (#24), a contagem de relatos na prioridade dos focos (#23) e a fumaça vista só pelas pessoas no mapa (#11) passam a usar dados reais, e não só os do modo de demonstração.
+* Testes da leitura, do filtro da área, dos erros e dos relatos reais entrando no agrupamento.
+
+### Alterado
+
+* `docs/agrupamento-relatos.md`, `docs/envio-anonimo.md` e `docs/modelagem-firestore.md` explicam a leitura.
+
+---
+
 ## [0.29.0] - 2026-12-03
 
 Envio anônimo do relato ao Firebase (#26).

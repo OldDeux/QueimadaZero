@@ -30,22 +30,26 @@ enum NivelQualidadeAr {
   }
 }
 
-/// Qualidade do ar atual de uma cidade.
+/// Qualidade do ar atual num lugar.
 class QualidadeAr {
   const QualidadeAr({
     required this.indice,
     required this.pm25,
     required this.atualizadoEm,
+    this.doCache = false,
   });
 
-  /// Índice US AQI (0 a 500).
+  /// Índice US AQI, de 0 a 500.
   final int indice;
 
-  /// Concentração de partículas finas (MP2.5), em µg/m³.
+  /// Partículas finas, em µg/m³.
   final double pm25;
 
-  /// Horário da medição informado pela fonte.
+  /// Hora da medição, em UTC.
   final DateTime atualizadoEm;
+
+  /// `true` quando a API falhou e este é o último dado salvo no celular.
+  final bool doCache;
 
   NivelQualidadeAr get nivel => NivelQualidadeAr.doIndice(indice);
 }

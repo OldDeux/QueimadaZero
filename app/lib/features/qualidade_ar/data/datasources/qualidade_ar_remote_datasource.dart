@@ -4,7 +4,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 import '../../../../core/error/exceptions.dart';
-import '../../domain/entities/localizacao.dart';
+import '../../../localizacao/domain/entities/posicao.dart';
 import '../models/qualidade_ar_model.dart';
 
 /// Busca a qualidade do ar na API da Open-Meteo (dados do CAMS).
@@ -13,7 +13,7 @@ import '../models/qualidade_ar_model.dart';
 abstract interface class QualidadeArRemoteDataSource {
   /// Lança [NetworkException] sem conexão ou por timeout, e
   /// [ServerException] quando a API responde com erro ou formato inesperado.
-  Future<QualidadeArModel> buscar(Localizacao localizacao);
+  Future<QualidadeArModel> buscar(Posicao posicao);
 }
 
 class QualidadeArRemoteDataSourceImpl implements QualidadeArRemoteDataSource {
@@ -26,10 +26,10 @@ class QualidadeArRemoteDataSourceImpl implements QualidadeArRemoteDataSource {
   final Duration timeout;
 
   @override
-  Future<QualidadeArModel> buscar(Localizacao localizacao) async {
+  Future<QualidadeArModel> buscar(Posicao posicao) async {
     final uri = Uri.https('air-quality-api.open-meteo.com', '/v1/air-quality', {
-      'latitude': '${localizacao.latitude}',
-      'longitude': '${localizacao.longitude}',
+      'latitude': '${posicao.latitude}',
+      'longitude': '${posicao.longitude}',
       'current': 'us_aqi,pm2_5',
     });
 

@@ -1,27 +1,81 @@
 import '../../../../core/error/exceptions.dart';
 import '../../../../core/error/failures.dart';
+import '../../../../core/geo/distancia.dart';
 import '../../../../core/result.dart';
-import '../../domain/entities/localizacao.dart';
+import '../../../localizacao/domain/entities/posicao.dart';
 import '../../domain/entities/qualidade_ar.dart';
 import '../../domain/repositories/qualidade_ar_repository.dart';
+import '../datasources/qualidade_ar_local_datasource.dart';
 import '../datasources/qualidade_ar_remote_datasource.dart';
 
-/// Implementação do [QualidadeArRepository] que converte exceções em falhas.
+/// [QualidadeArRepository] com a Open-Meteo e o último dado salvo como
+/// reserva, como no repositório dos focos.
 class QualidadeArRepositoryImpl implements QualidadeArRepository {
-  const QualidadeArRepositoryImpl(this._remoto);
+  const QualidadeArRepositoryImpl(this._remoto, this._local);
 
   final QualidadeArRemoteDataSource _remoto;
+  final QualidadeArLocalDataSource _local;
+
+  /// O dado salvo só serve se foi medido até esta distância. A grade do CAMS
+  /// tem uns 40 km, então perto disso o ar costuma ser o mesmo.
+  static const raioDoCacheKm = 20.0;
 
   @override
-  Future<Result<QualidadeAr>> buscarAtual(Localizacao localizacao) async {
+  Future<Result<QualidadeAr>> buscarAtual(Posicao posicao) async {
     try {
-      return Success(await _remoto.buscar(localizacao));
+      final qualidade = await _remoto.buscar(posicao);
+      await _salvar(posicao, qualidade);
+      return Success(qualidade);
     } on NetworkException catch (e) {
-      return Failed(NetworkFailure(e.message));
+      return _doCache(posicao, NetworkFailure(e.message));
     } on ServerException catch (e) {
-      return Failed(ServerFailure(e.message));
+      return _doCache(posicao, ServerFailure(e.message));
     } catch (_) {
-      return const Failed(UnexpectedFailure());
+      return _doCache(posicao, const UnexpectedFailure());
+    }
+  }
+
+  /// Uma falha ao salvar não impede de mostrar o dado que acabou de chegar.
+  Future<void> _salvar(Posicao posicao, QualidadeAr qualidade) async {
+    try {
+      await _local.salvar(
+        QualidadeArSalva(
+          latitude: posicao.latitude,
+          longitude: posicao.longitude,
+          qualidade: qualidade,
+        ),
+      );
+    } on CacheException {
+      // Sem cache, a próxima falha da API mostra o erro na tela.
+    }
+  }
+
+  /// Usa o último dado salvo se ele foi medido perto da [posicao]. Senão,
+  /// devolve a [falha] da API.
+  Future<Result<QualidadeAr>> _doCache(Posicao posicao, Failure falha) async {
+    try {
+      final salva = await _local.lerUltima();
+      if (salva == null ||
+          distanciaEmKm(
+                salva.latitude,
+                salva.longitude,
+                posicao.latitude,
+                posicao.longitude,
+              ) >
+              raioDoCacheKm) {
+        return Failed(falha);
+      }
+      final qualidade = salva.qualidade;
+      return Success(
+        QualidadeAr(
+          indice: qualidade.indice,
+          pm25: qualidade.pm25,
+          atualizadoEm: qualidade.atualizadoEm,
+          doCache: true,
+        ),
+      );
+    } on CacheException {
+      return Failed(falha);
     }
   }
 }

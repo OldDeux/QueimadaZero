@@ -6,16 +6,18 @@ import 'package:http/testing.dart';
 import 'package:queimada_zero/core/error/exceptions.dart';
 import 'package:queimada_zero/core/error/failures.dart';
 import 'package:queimada_zero/core/result.dart';
+import 'package:queimada_zero/features/qualidade_ar/data/datasources/qualidade_ar_local_datasource.dart';
 import 'package:queimada_zero/features/qualidade_ar/data/datasources/qualidade_ar_remote_datasource.dart';
 import 'package:queimada_zero/features/qualidade_ar/data/models/qualidade_ar_model.dart';
 import 'package:queimada_zero/features/qualidade_ar/data/repositories/qualidade_ar_repository_impl.dart';
-import 'package:queimada_zero/features/qualidade_ar/domain/entities/localizacao.dart';
+import 'package:queimada_zero/features/localizacao/domain/entities/posicao.dart';
 import 'package:queimada_zero/features/qualidade_ar/domain/entities/qualidade_ar.dart';
 
-const _aracaju = Localizacao(
-  cidade: 'Aracaju',
+final _aracaju = Posicao(
   latitude: -10.9472,
   longitude: -37.0731,
+  precisaoMetros: 10,
+  horario: DateTime.utc(2026, 11, 24),
 );
 
 const _respostaOk = '''
@@ -38,8 +40,39 @@ class _FonteComErro implements QualidadeArRemoteDataSource {
   final Object erro;
 
   @override
-  Future<QualidadeArModel> buscar(Localizacao localizacao) async => throw erro;
+  Future<QualidadeArModel> buscar(Posicao posicao) async => throw erro;
 }
+
+/// Último dado guardado em memória. Com [falhar], ler e gravar dão erro.
+class _CacheEmMemoria implements QualidadeArLocalDataSource {
+  _CacheEmMemoria({this.salva, this.falhar = false});
+
+  QualidadeArSalva? salva;
+  bool falhar;
+
+  @override
+  Future<QualidadeArSalva?> lerUltima() async {
+    if (falhar) throw const CacheException();
+    return salva;
+  }
+
+  @override
+  Future<void> salvar(QualidadeArSalva salva) async {
+    if (falhar) throw const CacheException();
+    this.salva = salva;
+  }
+}
+
+/// Dado salvo em [latitude], medido às 15h.
+QualidadeArSalva _salvaEm(double latitude) => QualidadeArSalva(
+  latitude: latitude,
+  longitude: -37.0731,
+  qualidade: QualidadeAr(
+    indice: 120,
+    pm25: 44,
+    atualizadoEm: DateTime.utc(2026, 11, 24, 15),
+  ),
+);
 
 void main() {
   group('QualidadeArRemoteDataSource', () {
@@ -94,16 +127,72 @@ void main() {
     test('devolve a qualidade do ar da fonte', () async {
       final fonte = _fonte((_) async => http.Response(_respostaOk, 200));
 
-      final resultado = await QualidadeArRepositoryImpl(fonte)
-          .buscarAtual(_aracaju);
+      final cache = _CacheEmMemoria();
 
-      expect((resultado as Success<QualidadeAr>).value.indice, 78);
+      final resultado = await QualidadeArRepositoryImpl(
+        fonte,
+        cache,
+      ).buscarAtual(_aracaju);
+
+      final qualidade = (resultado as Success<QualidadeAr>).value;
+      expect(qualidade.indice, 78);
+      expect(qualidade.doCache, isFalse);
+      // E guarda no celular para quando a API falhar.
+      expect(cache.salva!.qualidade.indice, 78);
+      expect(cache.salva!.latitude, _aracaju.latitude);
     });
 
-    test('converte as exceções em falhas sem quebrar', () async {
+    test(
+      'se não conseguir salvar, mostra o dado novo do mesmo jeito',
+      () async {
+        final fonte = _fonte((_) async => http.Response(_respostaOk, 200));
+
+        final resultado = await QualidadeArRepositoryImpl(
+          fonte,
+          _CacheEmMemoria(falhar: true),
+        ).buscarAtual(_aracaju);
+
+        expect((resultado as Success<QualidadeAr>).value.indice, 78);
+      },
+    );
+
+    test('sem internet, usa o último dado salvo perto dali', () async {
+      final resultado = await QualidadeArRepositoryImpl(
+        _FonteComErro(const NetworkException()),
+        _CacheEmMemoria(salva: _salvaEm(-10.95)),
+      ).buscarAtual(_aracaju);
+
+      final qualidade = (resultado as Success<QualidadeAr>).value;
+      expect(qualidade.indice, 120);
+      expect(qualidade.atualizadoEm, DateTime.utc(2026, 11, 24, 15));
+      expect(qualidade.doCache, isTrue);
+    });
+
+    test('o dado salvo longe (mais de 20 km) não serve', () async {
+      // Uns 110 km ao norte.
+      final resultado = await QualidadeArRepositoryImpl(
+        _FonteComErro(const NetworkException()),
+        _CacheEmMemoria(salva: _salvaEm(-9.95)),
+      ).buscarAtual(_aracaju);
+
+      expect((resultado as Failed<QualidadeAr>).failure, isA<NetworkFailure>());
+    });
+
+    test('se o cache também falhar, devolve a falha da API', () async {
+      final resultado = await QualidadeArRepositoryImpl(
+        _FonteComErro(const ServerException()),
+        _CacheEmMemoria(falhar: true),
+      ).buscarAtual(_aracaju);
+
+      expect((resultado as Failed<QualidadeAr>).failure, isA<ServerFailure>());
+    });
+
+    test('sem nada salvo, converte as exceções em falhas', () async {
       Future<Failure> falhaDe(Object erro) async {
-        final resultado = await QualidadeArRepositoryImpl(_FonteComErro(erro))
-            .buscarAtual(_aracaju);
+        final resultado = await QualidadeArRepositoryImpl(
+          _FonteComErro(erro),
+          _CacheEmMemoria(),
+        ).buscarAtual(_aracaju);
         return (resultado as Failed<QualidadeAr>).failure;
       }
 

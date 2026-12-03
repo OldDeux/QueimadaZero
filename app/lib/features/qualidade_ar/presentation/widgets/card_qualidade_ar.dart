@@ -7,7 +7,7 @@ import '../../domain/entities/qualidade_ar.dart';
 import '../providers/qualidade_ar_providers.dart';
 import 'cores_do_ceu.dart';
 
-/// Card da Home com a qualidade do ar da cidade (issue #10).
+/// Card da Home com a qualidade do ar onde a pessoa está (issue #10).
 ///
 /// Segue o card do topo da tela inicial do protótipo: rótulo em cinza, ícone
 /// na cor do nível, nome do nível, índice à direita, escala com 5 faixas e o
@@ -25,7 +25,7 @@ class CardQualidadeAr extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final estado = ref.watch(qualidadeArAtualProvider);
-    final cidade = ref.watch(localizacaoProvider).cidade;
+    final cidade = ref.watch(localQualidadeArProvider).nome;
     void atualizar() => ref.invalidate(qualidadeArAtualProvider);
 
     // Com dado (atual ou salvo), o card continua visível mesmo se a
@@ -134,7 +134,10 @@ class _ComDado extends StatelessWidget {
     final nivel = qualidade.nivel;
     final textos = Theme.of(context).textTheme;
     final hora = _hora(qualidade.atualizadoEm);
-    final rodape = falhaAoAtualizar == null
+    // Dado salvo: veio do celular (a API falhou) ou é o último valor que
+    // ficou na tela quando a atualização falhou.
+    final salvo = qualidade.doCache || falhaAoAtualizar != null;
+    final rodape = !salvo
         ? 'Atualizado às $hora · Fonte: Open-Meteo (CAMS)'
         : falhaAoAtualizar is NetworkFailure
         ? 'Sem conexão. Mostrando o dado das $hora.'
@@ -184,7 +187,7 @@ class _ComDado extends StatelessWidget {
           const SizedBox(height: 8),
           Row(
             children: [
-              if (falhaAoAtualizar != null) ...[
+              if (salvo) ...[
                 const Icon(Icons.history, size: 16, color: AppColors.cinza),
                 const SizedBox(width: 4),
               ],

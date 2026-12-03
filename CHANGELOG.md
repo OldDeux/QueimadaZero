@@ -10,11 +10,13 @@ Home com o card de qualidade do ar (#10).
 
 ### Adicionado
 
-* Feature `qualidade_ar` completa na Clean Architecture: entidade `QualidadeAr` com 5 níveis (Boa, Moderada, Ruim, Muito ruim e Péssima), caso de uso `BuscarQualidadeAr`, fonte de dados da Open-Meteo (CAMS) com timeout de 10 segundos e repositório que converte as falhas de rede e de servidor.
-* Card branco no topo da Home com "QUALIDADE DO AR · ARACAJU", ícone na cor do nível, nome do nível, índice AQI à direita, escala com as 5 faixas marcando a atual e o horário da atualização. O verde só aparece para o ar bom.
-* Estados do card: carregando, dado atual com o horário da medição, dado salvo com o horário quando a atualização falha, e erro amigável com "Tentar novamente".
+* Feature `qualidade_ar` completa na Clean Architecture: entidade `QualidadeAr` com 5 níveis (Boa, Moderada, Ruim, Muito ruim e Péssima), caso de uso `BuscarQualidadeAr` (usa a `Posicao` da feature `localizacao`), fonte de dados da Open-Meteo (CAMS) com timeout de 10 segundos e repositório que converte as falhas de rede e de servidor.
+* A qualidade do ar é a da posição do GPS (#20), como na lista de focos. Sem localização, usa Aracaju. A posição é arredondada (uns 1 km) para não consultar a API a cada passo.
+* Último dado salvo no celular, como no cache dos focos: se a API falhar, o card mostra esse dado com o horário dele, desde que tenha sido medido a até 20 km dali.
+* Card branco no topo da Home com "QUALIDADE DO AR · PERTO DE VOCÊ" (ou "· ARACAJU"), ícone na cor do nível, nome do nível, índice AQI à direita, escala com as 5 faixas marcando a atual e o horário da atualização. O verde só aparece para o ar bom.
+* Estados do card: carregando, dado atual com o horário da medição, dado salvo com o horário quando a API falha, e erro amigável com "Tentar novamente".
 * Logo e nome "QueimadaZero" no topo da Home.
-* Testes dos níveis, da fonte de dados (resposta, erro HTTP, formato inesperado, sem conexão e timeout), do repositório, do contraste das cores e dos estados do card.
+* Testes dos níveis, da fonte de dados (resposta, erro HTTP, formato inesperado, sem conexão e timeout), do repositório com o dado salvo, da posição do GPS e de Aracaju, do contraste das cores e dos estados do card.
 
 ### Alterado
 
@@ -24,7 +26,7 @@ Home com o card de qualidade do ar (#10).
 
 ### Observações
 
-* A localização do card é fixa em Aracaju até ligar com a geolocalização (#20). O cache em disco é da issue #18 e a atualização a cada 5 minutos, da #17.
+* O cache completo, com leitura offline first, é da issue #18 e a atualização a cada 5 minutos, da #17.
 * O alerta de proximidade continua a 2 toques pelo sino do topo.
 
 ---

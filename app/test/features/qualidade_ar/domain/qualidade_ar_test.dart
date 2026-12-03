@@ -1,26 +1,27 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:queimada_zero/core/error/failures.dart';
 import 'package:queimada_zero/core/result.dart';
-import 'package:queimada_zero/features/qualidade_ar/domain/entities/localizacao.dart';
+import 'package:queimada_zero/features/localizacao/domain/entities/posicao.dart';
 import 'package:queimada_zero/features/qualidade_ar/domain/entities/qualidade_ar.dart';
 import 'package:queimada_zero/features/qualidade_ar/domain/repositories/qualidade_ar_repository.dart';
 import 'package:queimada_zero/features/qualidade_ar/domain/usecases/buscar_qualidade_ar.dart';
 
-const _aracaju = Localizacao(
-  cidade: 'Aracaju',
+final _aracaju = Posicao(
   latitude: -10.9,
   longitude: -37,
+  precisaoMetros: 10,
+  horario: DateTime.utc(2026, 11, 24),
 );
 
 class _RepositorioFalso implements QualidadeArRepository {
   _RepositorioFalso(this.resposta);
 
   final Result<QualidadeAr> resposta;
-  Localizacao? consultada;
+  Posicao? consultada;
 
   @override
-  Future<Result<QualidadeAr>> buscarAtual(Localizacao localizacao) async {
-    consultada = localizacao;
+  Future<Result<QualidadeAr>> buscarAtual(Posicao posicao) async {
+    consultada = posicao;
     return resposta;
   }
 }

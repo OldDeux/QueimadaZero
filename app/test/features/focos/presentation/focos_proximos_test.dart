@@ -224,7 +224,12 @@ void main() {
       ),
       findsOne,
     );
-    expect(find.textContaining('fumaça estimada a 5,0 km'), findsOne);
+    // Com o card de qualidade do ar no topo, o foco pode ficar abaixo da
+    // dobra.
+    expect(
+      find.textContaining('fumaça estimada a 5,0 km', skipOffstage: false),
+      findsOne,
+    );
   });
 
   testWidgets('sem rede e sem cache, mostra o erro e tenta de novo', (

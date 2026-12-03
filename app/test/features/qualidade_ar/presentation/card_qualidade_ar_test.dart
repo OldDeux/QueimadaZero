@@ -6,12 +6,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:queimada_zero/core/error/failures.dart';
 import 'package:queimada_zero/core/result.dart';
 import 'package:queimada_zero/core/theme/app_theme.dart';
-import 'package:queimada_zero/features/qualidade_ar/domain/entities/localizacao.dart';
+import 'package:queimada_zero/features/localizacao/domain/entities/posicao.dart';
+import 'package:queimada_zero/features/localizacao/presentation/providers/localizacao_providers.dart';
 import 'package:queimada_zero/features/qualidade_ar/domain/entities/qualidade_ar.dart';
 import 'package:queimada_zero/features/qualidade_ar/domain/repositories/qualidade_ar_repository.dart';
 import 'package:queimada_zero/features/qualidade_ar/presentation/providers/qualidade_ar_providers.dart';
 import 'package:queimada_zero/features/qualidade_ar/presentation/widgets/card_qualidade_ar.dart';
 import 'package:queimada_zero/main.dart';
+
+import '../../localizacao/fakes.dart';
 
 final _medicao = DateTime.utc(2026, 11, 24, 17, 32);
 
@@ -30,17 +33,31 @@ class _RepositorioFalso implements QualidadeArRepository {
 
   final List<Future<Result<QualidadeAr>>> respostas;
   int chamadas = 0;
+  Posicao? consultada;
 
   @override
-  Future<Result<QualidadeAr>> buscarAtual(Localizacao localizacao) =>
-      respostas[chamadas++];
+  Future<Result<QualidadeAr>> buscarAtual(Posicao posicao) {
+    consultada = posicao;
+    return respostas[chamadas++];
+  }
 }
 
-Future<void> _abrir(WidgetTester tester, QualidadeArRepository repo) async {
+/// Abre o card. Com [gps], a localização está ligada (#20).
+Future<void> _abrir(
+  WidgetTester tester,
+  QualidadeArRepository repo, {
+  GpsFake? gps,
+}) async {
   await tester.pumpWidget(
     ProviderScope(
       retry: semNovaTentativa,
-      overrides: [qualidadeArRepositoryProvider.overrideWithValue(repo)],
+      overrides: [
+        qualidadeArRepositoryProvider.overrideWithValue(repo),
+        gpsDataSourceProvider.overrideWithValue(gps ?? GpsFake()),
+        preferenciasLocalizacaoDataSourceProvider.overrideWithValue(
+          PreferenciasFake(ativado: gps != null),
+        ),
+      ],
       child: MaterialApp(
         theme: AppTheme.claro,
         home: const Scaffold(body: CardQualidadeAr()),
@@ -108,5 +125,49 @@ void main() {
       findsOneWidget,
     );
     expect(repo.chamadas, 2);
+  });
+
+  testWidgets('com a localização ligada, usa a posição do GPS', (tester) async {
+    final gps = GpsFake();
+    final repo = _RepositorioFalso([
+      Future.value(Success(_moderada)),
+      Future.value(Success(_moderada)),
+    ]);
+    await _abrir(tester, repo, gps: gps);
+    await tester.pumpAndSettle();
+    gps.controlador.add(posicaoDeTeste);
+    await tester.pumpAndSettle();
+
+    expect(find.text('QUALIDADE DO AR · PERTO DE VOCÊ'), findsOneWidget);
+    expect(repo.consultada!.latitude, posicaoDeTeste.latitude);
+    expect(repo.consultada!.longitude, posicaoDeTeste.longitude);
+  });
+
+  testWidgets('sem localização, consulta Aracaju', (tester) async {
+    final repo = _RepositorioFalso([Future.value(Success(_moderada))]);
+    await _abrir(tester, repo);
+    await tester.pumpAndSettle();
+
+    expect(find.text('QUALIDADE DO AR · ARACAJU'), findsOneWidget);
+    expect(repo.consultada!.latitude, posicaoAracaju.latitude);
+  });
+
+  testWidgets('o dado salvo no celular aparece com o horário dele', (
+    tester,
+  ) async {
+    final salvo = QualidadeAr(
+      indice: 78,
+      pm25: 24.5,
+      atualizadoEm: _medicao,
+      doCache: true,
+    );
+    await _abrir(tester, _RepositorioFalso([Future.value(Success(salvo))]));
+    await tester.pumpAndSettle();
+
+    expect(find.text('78'), findsOneWidget);
+    expect(
+      find.text('Não deu para atualizar. Mostrando o dado das $_horaMedicao.'),
+      findsOneWidget,
+    );
   });
 }

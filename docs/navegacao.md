@@ -34,7 +34,7 @@ flowchart TD
 | Rota | Tela | Tipo | Issue que implementa |
 |---|---|---|---|
 | `/entrar` | Entrada com o nome, obrigatório. Aparece até a pessoa entrar e volta quando ela sai | Tela cheia, sem menu | #9 |
-| `/mapa` | Focos perto de você (#16), depois o mapa, e o botão "Estou vendo fumaça" | Aba (inicial) | #11 |
+| `/mapa` | Home: card de qualidade do ar (#10), focos perto de você no mapa ou em lista (#11 e #16) e o botão "Estou vendo fumaça" | Aba (inicial) | #10 e #11 |
 | `/relatos` | Meus relatos | Aba | #14 |
 | `/qualidade-ar` | Qualidade do ar | Aba | #17 |
 | `/dicas` | Orientações (dicas respiratórias) | Aba | #13 |
@@ -46,7 +46,7 @@ flowchart TD
 
 * **Abas:** ficam no menu fixo embaixo, ao alcance do polegar. Cada aba guarda a própria pilha de telas, e tocar na aba atual volta para o início dela.
 * **Telas por cima do menu:** abrem com `context.push(...)` e têm botão de voltar. O relato esconde o menu para a pessoa focar no envio.
-* **Alerta de proximidade em 2 toques:** tocar na notificação abre os alertas, e tocar no alerta abre o mapa. A ligação com a notificação é da issue #22.
+* **Alerta de proximidade em 2 toques:** tocar na notificação (ou no sino do topo da Home) abre os alertas, e tocar no alerta abre o mapa. A ligação com a notificação é da issue #22.
 * **Entrada com o nome (#9):** sem nome salvo, o roteador manda qualquer rota para `/entrar`. Depois de entrar, `/entrar` leva para o mapa. O nome fica só no celular e não vai nos relatos, que continuam anônimos. A decisão está em `justificativas.md`.
 
 As constantes das rotas ficam em `core/router/rotas.dart`. Use sempre essas constantes, nunca o texto do caminho.

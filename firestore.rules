@@ -1,0 +1,61 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /denuncias/{denunciaId} {
+      allow create: if sessaoAnonima()
+        && denunciaValida(denunciaId, request.resource.data)
+        && ocorrenciaNoLote(denunciaId, request.resource.data);
+    }
+
+    match /ocorrencias/{ocorrenciaId} {
+      allow get, list: if request.auth != null;
+      allow create: if sessaoAnonima()
+        && denunciaNoLote(ocorrenciaId, request.resource.data);
+    }
+
+    function sessaoAnonima() {
+      return request.auth != null
+        && request.auth.token.firebase.sign_in_provider == 'anonymous';
+    }
+
+    // A gravação em lote da issue #26 cria a denúncia e sua projeção juntas.
+    function ocorrenciaNoLote(id, dados) {
+      let caminho = /databases/$(database)/documents/ocorrencias/$(id);
+      return !exists(caminho) && getAfter(caminho).data == dadosOcorrencia(dados);
+    }
+
+    function denunciaNoLote(id, ocorrencia) {
+      let caminho = /databases/$(database)/documents/denuncias/$(id);
+      return !exists(caminho) && ocorrencia == dadosOcorrencia(getAfter(caminho).data);
+    }
+
+    function dadosOcorrencia(denuncia) {
+      return {
+        'hash': denuncia.hash,
+        'localizacao': denuncia.localizacao,
+        'registradaEm': denuncia.registradaEm
+      };
+    }
+
+    function denunciaValida(id, dados) {
+      return dados.keys().hasAll(['hash', 'localizacao', 'registradaEm', 'recebidaEm'])
+        && dados.keys().hasOnly(['hash', 'localizacao', 'registradaEm', 'recebidaEm', 'descricao', 'foto'])
+        && dados.hash is string
+        && dados.hash.matches('^[0-9a-f]{64}$')
+        && id == dados.hash
+        && dados.localizacao is latlng
+        && dados.registradaEm is timestamp
+        && dados.registradaEm <= request.time
+        && dados.recebidaEm == request.time
+        && (!('descricao' in dados) || (dados.descricao is string && dados.descricao.size() <= 200))
+        && (!('foto' in dados) || fotoValida(dados.foto, dados.hash));
+    }
+
+    function fotoValida(foto, hash) {
+      return foto is bytes
+        && foto.size() > 0
+        && foto.size() <= 500 * 1024
+        && hashing.sha256(foto).toHexString().lower() == hash;
+    }
+  }
+}

@@ -6,6 +6,12 @@ Projeto de aplicação voltado para alertas de queimadas, monitoramento de focos
 
 O aplicativo tem como proposta reunir informações sobre queimadas, permitir notificações de fumaça e ajudar diferentes usuários, como moradores, brigadistas, bombeiros e agentes ambientais, a acompanhar situações de risco.
 
+## Estado da entrega
+
+A Home reúne AQI e focos do INPE, com mapa de calor, lista e cache de trechos vistos. O app oferece geolocalização sob controle do usuário, alertas locais, orientações respiratórias e registro de fumaça com foto e GPS confirmado. A fila local envia denúncias por Auth anônimo e Firestore. [Navegação](docs/navegacao.md) · [Escopo](docs/escopo.md) · [Arquitetura](docs/arquitetura.md)
+
+Ainda faltam a consulta de ocorrências por área para o mapa e o agrupamento, o push regional em segundo plano e a validação da versão final em smartphone básico. O mapa offline reutiliza trechos já vistos. [Requisitos](docs/requisitos.md) · [#70](https://github.com/OldDeux/QueimadaZero/issues/70)
+
 ## Integrantes
 
 * **Laura de Jesus Lima Brito**
@@ -83,7 +89,7 @@ A evolução do aplicativo é acompanhada nas [issues](https://github.com/OldDeu
 - `lauralimab`: atualização da documentação da Unidade II (#31, PR #45 incorporado).
 - `OldDeux`: elaboração da modelagem do Firestore e do mapeamento das entidades Dart para a Unidade II.
 
-Esses registros complementam as responsabilidades das atividades anteriores, apresentadas acima.
+Esses registros complementam as responsabilidades anteriores. O [planejamento em sprints](docs/sprints.md#6-contribuições-individuais-verificadas) reúne evidências de autoria, atribuição e revisão. Cada integrante deve conferir sua seção e atualizar as entregas que ainda não estejam registradas.
 
 ## Organização do projeto
 
@@ -106,11 +112,13 @@ Os principais arquivos de documentação são:
 * `docs/justificativas.md` — justificativas das decisões de UI/UX;
 * `docs/arquitetura.md` — Clean Architecture do app e como criar uma funcionalidade;
 * [`docs/diagrama-de-classes.md`](docs/diagrama-de-classes.md) — modelos de domínio e seus relacionamentos em UML;
+* [`docs/diagrama-de-casos-de-uso.md`](docs/diagrama-de-casos-de-uso.md) — atores, ações disponíveis e fluxos previstos na Unidade II;
 * [`docs/navegacao.md`](docs/navegacao.md) — telas, rotas, fluxos reais e roteiro de demonstração;
 * `docs/localizacao.md` — como o app usa o GPS e respeita a escolha de desligar a localização;
 * `docs/alertas.md` — alerta de proximidade: raio, regra contra repetição, som e vibração;
 * `docs/focos.md` — focos do INPE: de onde vêm, regras, falhas e cache;
 * `docs/fila-relatos.md` — fila de relatos sem internet: envio, reenvio e limites;
+* [`docs/envio-anonimo.md`](docs/envio-anonimo.md) — sessão anônima, lote do Firestore e tratamento de reenvio;
 * `docs/agrupamento-relatos.md` — agrupamento dos relatos de fumaça: regra, distâncias e fonte dos relatos;
 * `docs/prioridade-focos.md` — prioridade dos focos: fórmula, pesos e fatores;
 * `docs/fumaca-vento.md` — fumaça estimada pelo vento quando o INPE não atualiza;
@@ -198,7 +206,7 @@ docker compose run --rm flutter-android build apk --debug
 
 O APK é gerado em `app/build/app/outputs/flutter-apk/app-debug.apk` na máquina local (a pasta `app/` está compartilhada com o container). Para instalar em um celular Android, transfira o arquivo via USB ou outro meio de sua confiança, abra-o no aparelho e autorize a instalação pela origem utilizada caso o sistema solicite. Desative a autorização após o teste.
 
-Essa é uma compilação **de debug**, destinada a testes e demonstrações, não à publicação na Play Store. A instalação e a navegação entre as telas foram verificadas em um aparelho Android em 26/11/2026 (issue #35). Funcionalidades ainda marcadas como "Em construção" dependem das respectivas issues e de PRs que ainda não foram incorporados à `main`.
+Essa é uma compilação **de debug**, destinada a testes e demonstrações, não à publicação na Play Store. A instalação e a navegação entre as telas foram verificadas em um aparelho Android em 26/11/2026 (issue #35). A validação da versão final em aparelho básico é acompanhada na #70.
 
 ### Firebase
 
@@ -206,7 +214,7 @@ O Firebase Core é inicializado no Android e na Web. O Android usa `app/android/
 
 O build Android inclui o SDK nativo do Firebase Cloud Messaging (FCM) pelo Gradle.
 
-O projeto usa o plano Spark. As regras do Firestore permitem criar denúncias com uma sessão anônima e validam o formato do hash. Quando há foto, as regras também verificam se o hash é o SHA-256 dos bytes enviados. O documento guarda os dados da denúncia sem o UID, com uma foto opcional de até 500 KiB em bytes. A foto fica fora dos índices.
+O projeto usa o plano Spark. As regras do Firestore permitem criar denúncias com uma sessão anônima e validam o formato do hash. Quando há foto, as regras também verificam se o hash é o SHA-256 dos bytes enviados. O documento guarda a denúncia sem UID. O formulário exige foto tratada, e as regras aceitam a ausência do campo; quando enviado, ele contém bytes de até 500 KiB e fica fora dos índices.
 
 O envio da #26 cria `denuncias/{hash}` e `ocorrencias/{hash}` no mesmo lote, usando o hash como ID dos dois documentos. A coleção `ocorrencias` contém só `hash`, `localizacao` e `registradaEm` e permite leitura a sessões autenticadas, inclusive anônimas. A coleção `denuncias` permite apenas criação pelo app e guarda também `recebidaEm` com o timestamp do servidor. A descrição, quando informada, pode ter até 200 caracteres. O horário do relato pode ser anterior ao recebimento, como nos envios da fila offline. [Envio anônimo](docs/envio-anonimo.md) · [PR #75](https://github.com/OldDeux/QueimadaZero/pull/75)
 

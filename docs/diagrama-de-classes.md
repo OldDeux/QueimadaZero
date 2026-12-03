@@ -2,7 +2,7 @@
 
 ## Objetivo
 
-Os diagramas mostram os modelos de domínio do QueimadaZero e os casos de uso que aplicam as regras de negócio. A referência é o código da Unidade II na base `58fb026` da `main`. A organização segue as features da Clean Architecture e destaca as relações necessárias para entender o app.
+Os diagramas mostram os modelos de domínio do QueimadaZero e os casos de uso que aplicam as regras de negócio. A referência é o código integrado da Unidade II, incluindo os PRs #73, #74 e #75. A organização segue as features da Clean Architecture e destaca as relações necessárias para entender o app.
 
 ## Organização do domínio
 
@@ -288,7 +288,7 @@ classDiagram
     FumacaEstimada --> "1" Foco : foco
 ```
 
-A factory `AreaBusca.emVoltaDe(double latitude, double longitude, {double raioKm})` arredonda as coordenadas e reaproveita áreas de busca próximas. `ClassificarPrioridade` calcula uma média ponderada dos fatores conhecidos e redistribui o peso dos fatores ausentes. Usa ocupação do solo como sinal de presença humana. O AQI é opcional no modelo e o provider da base atual entrega `null`.
+A factory `AreaBusca.emVoltaDe(double latitude, double longitude, {double raioKm})` arredonda as coordenadas e reaproveita áreas de busca próximas. `ClassificarPrioridade` calcula uma média ponderada dos fatores conhecidos e redistribui o peso dos fatores ausentes. Usa ocupação do solo como sinal de presença humana. No PR #74, `indiceQualidadeArProvider` usa o índice do mesmo provider do card. Quando o dado não está disponível, a classificação redistribui o peso.
 
 `rumoDaFumaca` e `origem` são getters de `Vento`. `EstimarFumaca.estimar` retorna `Map<String, FumacaEstimada>`, com o ID do foco como chave. Com dados atualizados, sem vento válido ou sem tempo decorrido, o resultado fica vazio. O deslocamento calculado usa até seis horas e é limitado a 30 km.
 
@@ -402,6 +402,7 @@ classDiagram
         pessima
         +String rotulo
         +String orientacao
+        +List~String~ cuidados
         +doIndice(int indice) NivelQualidadeAr$
     }
     BuscarQualidadeAr --> "1" QualidadeArRepository : delega a busca
@@ -413,7 +414,7 @@ classDiagram
 
 `nivel` é um getter calculado com `NivelQualidadeAr.doIndice`. O índice US AQI é convertido para as cinco faixas do app, com limites superiores de 50, 100, 150 e 200 para as quatro primeiras. `pm25` é a concentração de partículas finas em µg/m³. `atualizadoEm` registra a hora da medição em UTC, inclusive com `doCache` ativo.
 
-O provider usa o GPS quando disponível e Aracaju na ausência de posição. A implementação do repositório busca na Open-Meteo, salva a última medição no dispositivo e, se a consulta falhar, aceita o dado salvo quando ele foi medido a até 20 km da posição solicitada. A consulta no card já está disponível. A atualização periódica de cinco minutos e o uso do AQI real na classificação dos focos ainda dependem da #17. O cache completo, com leitura local antes da rede, está na #18.
+O provider usa o GPS quando disponível e Aracaju na ausência de posição. A implementação do repositório busca na Open-Meteo, salva a última medição no dispositivo e, se a consulta falhar, aceita o dado salvo quando ele foi medido a até 20 km da posição solicitada. O PR #74 compartilha o provider entre Home e aba dedicada, atualiza a consulta a cada cinco minutos e liga o AQI à classificação. O enum reúne as orientações e a lista de cuidados por faixa. O cache completo, com leitura local antes da rede, está na #18.
 
 Código: [QualidadeAr e NivelQualidadeAr](../app/lib/features/qualidade_ar/domain/entities/qualidade_ar.dart), [QualidadeArRepository](../app/lib/features/qualidade_ar/domain/repositories/qualidade_ar_repository.dart), [BuscarQualidadeAr](../app/lib/features/qualidade_ar/domain/usecases/buscar_qualidade_ar.dart), [implementação do repositório](../app/lib/features/qualidade_ar/data/repositories/qualidade_ar_repository_impl.dart) e [providers de qualidade do ar](../app/lib/features/qualidade_ar/presentation/providers/qualidade_ar_providers.dart).
 
@@ -493,7 +494,7 @@ Código: [Dica](../app/lib/features/dicas/domain/entities/dica.dart), [ListarDic
 | Regra | Onde é aplicada |
 | --- | --- |
 | Preparar a foto e identificar duplicatas pelos bytes tratados | `CapturarFoto` coordena o fluxo. A camada de dados orienta, limpa EXIF e comprime. `IdentificadorRelato` calcula o hash, e `EnfileirarRelato` confere o registro local. |
-| Persistir offline, contar tentativas e retirar itens confirmados | `EnfileirarRelato`, `EnviarFila`, `RelatoPendente.comMaisUmaTentativa()` e `FilaRelatosRepository`. O envio em rede no app ainda depende da #26. |
+| Persistir offline, contar tentativas e retirar itens confirmados | `EnfileirarRelato`, `EnviarFila`, `RelatoPendente.comMaisUmaTentativa()` e `FilaRelatosRepository`. O PR #75 liga a fila ao repositório Firebase. |
 | Agrupar relatos sobre o mesmo evento | `AgruparRelatos` combina proximidade espacial e temporal, e produz `RelatosAgrupados` com as contagens usadas na prioridade. |
 | Consultar qualidade do ar e oferecer uma medição de reserva | `BuscarQualidadeAr` delega ao repositório. `QualidadeAr` calcula a faixa pelo índice e informa a origem em cache. |
 | Classificar focos | `ClassificarPrioridade` considera distância, risco, ocupação, número de denúncias e AQI quando houver valor. |
@@ -504,13 +505,13 @@ Código: [Dica](../app/lib/features/dicas/domain/entities/dica.dart), [ListarDic
 
 **Domain** reúne entidades, contratos e casos de uso. **Data** implementa contratos e converte dados do INPE, da Open-Meteo e da persistência local. **Presentation** fornece as telas e liga as implementações aos casos de uso com Riverpod. As fronteiras permitem, por exemplo, ligar um repositório remoto de relatos aos contratos existentes sem transportar os tipos do SDK para as entidades.
 
-O esboço de pastas em [arquitetura](arquitetura.md) antecede a separação da localização em uma feature própria e a inclusão da feature de usuário. A tabela de acompanhamento em [requisitos](requisitos.md) também retrata uma etapa anterior. A Home ganhou a consulta e o cache de AQI pelo [PR #63](https://github.com/OldDeux/QueimadaZero/pull/63). A aba exclusiva de qualidade do ar continua provisória.
+[Arquitetura](arquitetura.md) descreve a organização atual, incluindo localização, configurações e usuário. [Requisitos](requisitos.md) acompanha a implementação e suas limitações. A Home e a aba de qualidade do ar compartilham a consulta de AQI, que também alimenta a prioridade dos focos. A tela de alertas consulta o histórico local. [Provider de AQI](../app/lib/features/qualidade_ar/presentation/providers/qualidade_ar_providers.dart) · [Tela de alertas](../app/lib/features/alertas/presentation/pages/alertas_page.dart)
 
 ## Relação com o Firestore
 
-No contrato do PR #59, `RelatoPendente` fornece os dados de escrita de `denuncias` e da projeção `ocorrencias`. `Foto` fornece os bytes e `IdentificadorRelato` fornece o hash que identifica os dois documentos. `RelatoFumaca` é o modelo de domínio destinado à leitura da projeção. `tentativas` e o perfil `Usuario` são locais, e os grupos são resultados calculados. O mapeamento remoto pelo app depende da #26. A sessão anônima e o FCM regional também não fazem parte do perfil local.
+`RelatoPendente` fornece os dados de escrita de `denuncias` e da projeção `ocorrencias`. `Foto` fornece os bytes, e `IdentificadorRelato`, o hash que identifica os dois documentos. `tentativas` e o perfil `Usuario` ficam no dispositivo, e os grupos são resultados calculados. O adaptador de envio já grava o lote com sessão anônima e consulta a ocorrência pelo hash quando precisa verificar um reenvio. A consulta de ocorrências por área e a conversão para `RelatoFumaca` ainda precisam ser ligadas ao agrupamento. [Modelo de escrita](../app/lib/features/denuncia/data/models/denuncia_model.dart) · [Fonte remota de envio](../app/lib/features/denuncia/data/datasources/denuncia_remote_datasource.dart) · [Provider de relatos](../app/lib/features/denuncia/presentation/providers/relatos_providers.dart)
 
-A documentação complementar `docs/modelagem-firestore.md` está na branch `docs/modelagem-firestore`, fora da base destes diagramas. O esquema e as regras estão no [PR #59](https://github.com/OldDeux/QueimadaZero/pull/59).
+O [documento de modelagem do Firestore](modelagem-firestore.md) detalha a escrita em lote e os tipos do SDK. O esquema e as regras estão no [PR #59](https://github.com/OldDeux/QueimadaZero/pull/59).
 
 ## Referências internas
 
@@ -518,4 +519,4 @@ A documentação complementar `docs/modelagem-firestore.md` está na branch `doc
 - [Foto do relato](foto-relato.md), [fila offline](fila-relatos.md) e [agrupamento](agrupamento-relatos.md).
 - [Focos](focos.md), [prioridade](prioridade-focos.md) e [fumaça estimada](fumaca-vento.md).
 - [Localização](localizacao.md), [alertas](alertas.md) e [navegação](navegacao.md).
-- [Card de qualidade do ar na Home](../app/lib/features/qualidade_ar/presentation/widgets/card_qualidade_ar.dart), [aba provisória de qualidade do ar](../app/lib/features/qualidade_ar/presentation/pages/qualidade_ar_page.dart) e [tela de confirmação da posição no relato](../app/lib/features/denuncia/presentation/pages/relatar_page.dart).
+- [Card de qualidade do ar na Home](../app/lib/features/qualidade_ar/presentation/widgets/card_qualidade_ar.dart), [aba de qualidade do ar](../app/lib/features/qualidade_ar/presentation/pages/qualidade_ar_page.dart) e [tela de confirmação da posição no relato](../app/lib/features/denuncia/presentation/pages/relatar_page.dart).

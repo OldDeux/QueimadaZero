@@ -1,98 +1,76 @@
 # Arquitetura do aplicativo
 
-O QueimadaZero segue a **Clean Architecture**, organizada por feature. O código fica em `app/lib/`.
+O QueimadaZero usa Flutter e Dart, com Clean Architecture organizada por feature. A referência desta revisão é o código de `e68f075`, incluído no resultado do merge local. Os [diagramas de classes](diagrama-de-classes.md) detalham o modelo de domínio, e o [fluxo de navegação](navegacao.md) mostra as rotas da apresentação.
 
 ## Estrutura de pastas
 
-```
+```text
 app/lib/
-├── main.dart              # inicia o app dentro do ProviderScope
-├── app.dart               # MaterialApp, tema e tela inicial
-├── core/                  # código compartilhado entre as features
-│   ├── error/
-│   │   ├── exceptions.dart   # erros técnicos da camada data
-│   │   └── failures.dart     # falhas entendidas pelo domínio e pela interface
-│   ├── presentation/
-│   │   └── async_value_view.dart  # estados carregando, sucesso, erro e offline
-│   ├── result.dart           # Result<T>: Success ou Failed
-│   └── usecase/usecase.dart  # contrato UseCase<T, Params>
+├── main.dart          # Firebase, configuração do Firestore, cache de tiles e ProviderScope
+├── app.dart           # MaterialApp.router e ouvintes de alertas e da fila
+├── core/
+│   ├── error/         # exceções técnicas e falhas de domínio
+│   ├── geo/           # distâncias e cálculos geográficos
+│   ├── presentation/  # menu, ações de topo e estados da interface
+│   ├── router/        # GoRouter e caminhos
+│   ├── theme/
+│   ├── usecase/
+│   └── result.dart    # Success ou Failed
 └── features/
-    ├── alertas/           # geolocalização e alertas de proximidade
-    ├── denuncia/          # fluxo "Estou vendo fumaça"
-    ├── dicas/             # dicas respiratórias (exemplo completo)
-    ├── focos/             # focos de queimada e mapa
-    └── qualidade_ar/      # AQI e dados de clima
+    ├── alertas/
+    ├── configuracoes/
+    ├── denuncia/
+    ├── dicas/
+    ├── focos/
+    ├── localizacao/
+    ├── qualidade_ar/
+    └── usuario/
 ```
 
-Cada feature tem três camadas:
+| Feature | Domínio e contratos | Dados e apresentação |
+| --- | --- | --- |
+| [Alertas](../app/lib/features/alertas) | `AlertaProximidade`, `PreferenciasAlerta`, `VerificarProximidade`, `MarcarAlertaVisto` e `AlertasRepository`. | `AlertasRepositoryImpl` usa fonte local. O monitor observa posição e focos; o ouvinte abre a tela de alerta e aciona som e vibração. O histórico consulta os avisos locais. |
+| [Configurações](../app/lib/features/configuracoes) | A feature tem apenas apresentação própria. | `ConfiguracoesPage` usa os providers de usuário, localização e alertas para saída, controle de GPS, som e vibração. |
+| [Denúncia](../app/lib/features/denuncia) | `Foto`, `IdentificadorRelato`, `RelatoPendente`, `RelatoFumaca`, `EnfileirarRelato`, `EnviarFila` e `AgruparRelatos`. | Câmera via `image_picker`, processamento com `image`, fila e registro de envios com `SharedPreferences`, envio pelo `EnvioRelatosFirebaseRepository`. O repositório de leitura de relatos ainda tem apenas a implementação demonstrativa. |
+| [Dicas](../app/lib/features/dicas) | `Dica`, `ListarDicas` e `DicasRepository`. | `DicasRepositoryImpl` lê `DicasLocalDataSource`. A página exibe orientações locais. |
+| [Focos](../app/lib/features/focos) | `Foco`, `FocosAtivos`, `Vento`, `ListarFocosAtivos`, `ClassificarPrioridade` e `EstimarFumaca`. | `FocosRepositoryImpl` combina fontes INPE, Open-Meteo e cache local. Home alterna mapa e lista. O provider de prioridade usa AQI, distância e os demais fatores disponíveis. |
+| [Localização](../app/lib/features/localizacao) | `Posicao`, `PermissaoLocalizacao`, `AcompanharPosicao` e `LocalizacaoRepository`, além das ações de rastreamento. | `LocalizacaoRepositoryImpl` combina `GeolocatorDataSource` com preferências locais. A tela explica o uso do GPS antes de pedir permissão ao sistema. |
+| [Qualidade do ar](../app/lib/features/qualidade_ar) | `QualidadeAr`, `NivelQualidadeAr`, `BuscarQualidadeAr` e `QualidadeArRepository`. | `QualidadeArRepositoryImpl` usa Open-Meteo e a última medição local próxima como reserva. Card e aba observam o mesmo provider, com atualização a cada cinco minutos. |
+| [Usuário](../app/lib/features/usuario) | `Usuario`, `UsuarioRepository` e os casos de uso `Entrar`, `BuscarUsuario` e `Sair`. | `UsuarioRepositoryImpl` grava o nome em preferências. O roteador usa o estado do perfil local. A sessão do Firebase é separada. |
 
-| Camada | O que fica nela | Pode depender de |
-|---|---|---|
-| `domain/` | `entities/` (objetos do negócio), `repositories/` (contratos) e `usecases/` (uma ação cada) | Só do `core/`. Não importa Flutter, HTTP nem Firebase. |
-| `data/` | `datasources/` (API, banco local, Firebase), `models/` (conversão de JSON) e `repositories/` (implementação dos contratos) | `domain/` e `core/` |
-| `presentation/` | `pages/`, `widgets/` e `providers/` (estado e ligação das camadas com Riverpod) | `domain/` e `core/`. Os providers também importam `data/`, por serem o ponto de ligação. |
+## Direção das dependências
 
-A regra principal: **as dependências apontam para dentro**. A interface conhece os casos de uso, os casos de uso conhecem os contratos, e a implementação dos contratos fica na camada `data/`. Assim dá para trocar a API do INPE, o banco local ou o Firebase sem mexer no domínio nem nas telas.
+| Camada | Responsabilidade |
+| --- | --- |
+| Domínio | Entidades, regras e contratos. Usa abstrações compartilhadas de `core/` e tipos de domínio necessários de outras features, como `Posicao` em qualidade do ar. Fica independente dos SDKs de Flutter e Firebase. |
+| Dados | Implementa contratos, converte dados externos e usa SDKs, HTTP ou armazenamento local. Conhece os tipos do domínio e as falhas compartilhadas. |
+| Apresentação | Páginas, widgets e providers. Consome casos de uso e estados. Os providers montam as implementações de dados e podem combinar estados entre features. |
 
-## Fluxo de uma chamada
-
-```
-DicasPage ──▶ dicasProvider ──▶ ListarDicas ──▶ DicasRepository (contrato)
-                                                     ▲
-                                                     │ implementa
-                                           DicasRepositoryImpl ──▶ DicasLocalDataSource
-```
-
-1. A tela observa um provider, que chama o caso de uso.
-2. O caso de uso chama o contrato do repositório.
-3. A implementação do repositório busca os dados na fonte (API, cache, Firebase).
-4. Se a fonte lançar uma `AppException` (rede, servidor, cache), o repositório a converte numa `Failure` e devolve `Failed`. Em caso de sucesso, devolve `Success`.
-5. O provider chama `result.getOrThrow()`: a falha vira `AsyncError`, e a tela usa o `AsyncValueView` para mostrar os dados, o carregamento, o erro ou o aviso de offline, com o botão "Tentar novamente". Assim o app não quebra se a API do INPE cair.
-
-## Gerência de estado e injeção de dependências
-
-O app usa o **Riverpod** (`flutter_riverpod`). A justificativa da escolha está em [`justificativas.md`](justificativas.md#gerência-de-estado-riverpod).
-
-Cada feature tem um arquivo `presentation/providers/<feature>_providers.dart` com dois tipos de provider:
-
-* **Ligação das camadas:** `Provider` para a fonte de dados, o repositório e o caso de uso. As classes continuam recebendo as dependências pelo construtor; o provider só as monta.
-* **Estado da tela:** `FutureProvider` (dados carregados uma vez), `StreamProvider` (dados que mudam, como a posição do GPS) ou `NotifierProvider` (estado com ações, como o formulário de relato).
-
-As telas são `ConsumerWidget` e usam `ref.watch(provider)` para ler o estado e `ref.invalidate(provider)` para recarregar.
-
-### Estados padrão
-
-Todo dado assíncrono é mostrado com o `AsyncValueView` (`core/presentation/async_value_view.dart`):
-
-| Estado | Quando | O que aparece |
-|---|---|---|
-| Carregando | O provider ainda está buscando | Indicador de progresso |
-| Sucesso | `AsyncData` | O conteúdo da tela |
-| Offline | `AsyncError` com `NetworkFailure` | Aviso "Você está offline" e botão "Tentar novamente" |
-| Erro | `AsyncError` com outra falha | Mensagem da falha e botão "Tentar novamente" |
-
-A nova tentativa automática do Riverpod está desligada no `main.dart`: quem decide tentar de novo é a pessoa, pelo botão, ou o próprio provider, quando ele tiver atualização periódica.
-
-### Testes
-
-Nos testes, troque qualquer elo com `overrideWithValue`, como em `test/features/dicas/presentation/dicas_page_test.dart`:
-
-```dart
-ProviderScope(
-  retry: semNovaTentativa,
-  overrides: [dicasRepositoryProvider.overrideWithValue(RepositorioFalso())],
-  child: const MaterialApp(home: DicasPage()),
-)
+```mermaid
+flowchart LR
+    Tela["Página ou widget"] --> Provider["Provider Riverpod"]
+    Provider --> Caso["Caso de uso do domínio"]
+    Caso --> Contrato["Contrato do repositório no domínio"]
+    Provider -->|Monta e injeta| Dados["Implementação do repositório"]
+    Dados -->|Implementa| Contrato
+    Dados --> Fonte["Fonte de dados, API, SDK ou cache"]
 ```
 
-## Como criar uma nova funcionalidade
+Em dicas, `DicasPage` observa `dicasProvider`, que chama `ListarDicas`. O caso de uso conhece o contrato `DicasRepository`. A implementação `DicasRepositoryImpl` consulta a fonte local. A mesma separação permite testar o caso de uso, a implementação ou a tela em isolamento. [Providers de dicas](../app/lib/features/dicas/presentation/providers/dicas_providers.dart)
 
-Exemplo: listar os focos do INPE na feature `focos`.
+## Integrações e persistência
 
-1. **Domínio:** crie a entidade `Foco`, o contrato `FocosRepository` e o caso de uso `ListarFocos`.
-2. **Dados:** crie o `FocoModel` com `fromJson`, a fonte `FocosRemoteDataSource`, que lança `ServerException` ou `NetworkException`, e o `FocosRepositoryImpl`, que converte as exceções em falhas.
-3. **Providers:** em `presentation/providers/focos_providers.dart`, crie os providers da fonte, do repositório e do caso de uso, e um `FutureProvider` com a lista de focos.
-4. **Interface:** crie a página como `ConsumerWidget`, mostrando o provider com o `AsyncValueView`.
-5. **Testes:** teste o caso de uso e o repositório com fontes falsas, e a página com `overrideWithValue`, em `test/features/focos/`.
+- **INPE e Open-Meteo.** As fontes remotas consultam diretamente focos, vento e AQI. O último resultado ambiental compatível com a região pode servir de reserva em caso de falha. A estimativa de fumaça usa vento e focos salvos, e a prioridade considera apenas fatores disponíveis. O cache ambiental hoje é de reserva. A estratégia completa de leitura local seguida de atualização remota permanece na #18. [Focos](focos.md) · [Fumaça](fumaca-vento.md) · [Prioridade](prioridade-focos.md)
+- **Mapa.** O cache de tiles reutiliza trechos já visualizados. Focos salvos são dados distintos do mapa base. O servidor público do OpenStreetMap não permite pré-carregar regiões inteiras. [Mapa offline](mapa-offline.md)
+- **Relatos.** `EnfileirarRelato` persiste primeiro no dispositivo; `EnviarFila` processa itens, registra confirmações e mantém falhas para retentativa. `DenunciaModel` converte os dados de domínio para `GeoPoint`, `Timestamp` e `Blob`. `FirestoreDenunciaDataSource` abre sessão anônima quando necessário e grava dois documentos no mesmo lote. A persistência nativa do Firestore fica desativada para que a fila local controle o reenvio. A verificação de reenvio consulta a ocorrência pelo ID. A consulta por área ainda não alimenta o agrupamento. [Fila](fila-relatos.md) · [Envio anônimo](envio-anonimo.md) · [Modelagem](modelagem-firestore.md)
+- **Alertas.** O monitor executado no app usa a posição e os focos para gerar alertas locais, e o histórico fica no dispositivo. O SDK Android do FCM está incluído. A publicação, os tópicos regionais, os tokens e a recepção em segundo plano dependem da #22. O projeto não usa Cloud Functions no fluxo atual. [Alertas](alertas.md) · [#22](https://github.com/OldDeux/QueimadaZero/issues/22)
 
-Use a feature `dicas` como modelo.
+## Estado e tratamento de falhas
+
+Providers simples montam os contratos e os casos de uso. `FutureProvider` carrega informações como AQI, `StreamProvider` acompanha dados como conectividade e GPS, e notifiers gerenciam ações como controle de rastreamento e envio da fila. Os widgets observam os estados com Riverpod. A atualização periódica do AQI, as tentativas da fila e os botões de nova tentativa têm gatilhos próprios. O retry automático geral é desativado no `ProviderScope`.
+
+Fontes externas sinalizam exceções técnicas, e os repositórios retornam `Success` ou `Failed` com tipos de falha do app. Um repositório pode devolver dados salvos ao falhar na rede. Onde o provider converte uma falha em `AsyncError`, a interface pode usar `AsyncValueView` para mostrar progresso, erro, tentativa ou conteúdo. Fluxos como o formulário de denúncia também mostram erros próprios. [Resultado](../app/lib/core/result.dart) · [Estados assíncronos](../app/lib/core/presentation/async_value_view.dart)
+
+## Testes e desenvolvimento
+
+O projeto usa testes Flutter de domínio, fontes de dados e widgets, com fontes falsas e `overrideWithValue` nos pontos de composição. Por exemplo, os testes da página de dicas substituem o repositório. O Firebase Emulator Suite verifica permissões, consistência do lote e limites dos campos. A suíte Flutter do envio cobre o mapeamento e o adaptador. Docker fornece o ambiente local, e o GitHub Actions verifica formato, análise e testes Flutter. A validação final em aparelho básico é uma atividade separada. [Testes automatizados](testes-automatizados.md) · [Testes de dicas](../app/test/features/dicas/presentation/dicas_page_test.dart) · [Testes de envio](../app/test/features/denuncia/data/envio_firebase_test.dart) · [CI](../.github/workflows/ci.yml)

@@ -388,10 +388,11 @@ Geolocalização em tempo real com opção de desativar (#20).
 ### Adicionado
 
 * `docs/diagrama-de-classes.md` com o diagrama geral e as visões por domínio da Unidade II, e link para o documento no `README.md`.
+* `docs/diagrama-de-casos-de-uso.md` com os atores, casos implementados e limites dos fluxos previstos na Unidade II.
 * `docs/escopo.md` com o escopo da Unidade II, o estado dos módulos, os critérios de aceitação e a rastreabilidade entre requisitos e entregas. O `README.md` referencia o documento.
 * `docs/eap.md` com a estrutura hierárquica, o dicionário e a rastreabilidade dos pacotes de trabalho. O `README.md` referencia o documento.
 * `docs/sprints.md` com o planejamento das entregas, as sprints reconstruídas pelo histórico e as dependências para a validação final. O `README.md` referencia o documento.
-* Escopo, EAP, diagramas, modelagem do Firestore e planejamento alinhados aos PRs #73, #74 e #75 da `main`.
+* Escopo, EAP, diagramas, modelagem do Firestore e planejamento alinhados aos PRs #73 a #76 da `main`.
 * `docs/navegacao.md` atualizado com o fluxo real das abas, alertas, confirmação de GPS, fila de denúncias e roteiro de demonstração da Unidade II.
 
 Primeira etapa da interface de relato de fumaça (#12).
@@ -431,6 +432,8 @@ Compilação Web e APK de debug com Docker (#35).
 * Integração com alertas e denúncias reais e armazenamento offline.
 
 ### Alterado
+
+* Revisão final das justificativas, requisitos, arquitetura e documentação técnica da Unidade II conforme a implementação e as pendências verificadas ([#67](https://github.com/OldDeux/QueimadaZero/issues/67)). A numeração existente foi conferida após a integração e preservada por estar sem duplicatas.
 
 Atualização da documentação da Unidade II (#31).
 

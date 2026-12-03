@@ -29,7 +29,7 @@ A comparação é feita com o centro do grupo, e não com qualquer relato dele. 
 
 ## De onde vêm os relatos
 
-A fonte real são os relatos gravados no Firestore (#26). Até lá:
+O envio já grava a coleção `ocorrencias`, mas o agrupamento ainda não consulta esses registros por área. Na versão atual:
 
 * o `relatosRepositoryProvider` devolve `null`, e a prioridade deixa os relatos fora da conta, em vez de contar zero relatos para todos os focos;
 * com `--dart-define=FOCOS_DEMONSTRACAO=true`, o `RelatosDemonstracaoRepository` traz 3 relatos perto do foco do Parque da Cidade e 2 relatos longe de qualquer foco.
@@ -38,8 +38,8 @@ Para ligar a fonte real, basta o `relatosRepositoryProvider` devolver o reposit�
 
 ## Para as outras issues
 
-* **#26 (envio ao Firebase):** grave a posição e a hora do relato, que é o que o agrupamento usa, e devolva o repositório do Firestore no `relatosRepositoryProvider`.
-* **#14 (Meus relatos):** o status "Confirmado" ([`justificativas.md`](justificativas.md)) pode vir daqui: o relato está num grupo ligado a um foco do INPE ou num grupo com outros relatos.
+* **Leitura para o mapa:** a posição e o horário já estão em `ocorrencias`. Falta fornecer ao `relatosRepositoryProvider` uma implementação de leitura por área que preserve o contrato `RelatosRepository`. [Modelo e envio](modelagem-firestore.md)
+* **#14 (Meus relatos):** o protótipo prevê o status "Confirmado". Uma possibilidade é derivá-lo da associação a um foco do INPE ou a um grupo de relatos. O fluxo atual mostra somente as pendências locais.
 * **#22 (notificações por região):** a fumaça relatada sem foco ainda não gera alerta. Avisar por ela é uma decisão para quando as notificações existirem.
 
 ## Testes

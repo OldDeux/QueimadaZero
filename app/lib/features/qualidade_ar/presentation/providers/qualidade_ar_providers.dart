@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 
@@ -83,6 +85,12 @@ double _arredondar(double grau) => (grau * 100).roundToDouble() / 100;
 /// ([QualidadeAr.doCache]). E ao recarregar com `ref.invalidate`, o Riverpod
 /// mantém o último valor na tela se a nova busca falhar.
 final qualidadeArAtualProvider = FutureProvider<QualidadeAr>((ref) async {
+  final timer = Timer(
+    const Duration(minutes: 5),
+    ref.invalidateSelf,
+  );
+  ref.onDispose(timer.cancel);
+
   final buscar = ref.watch(buscarQualidadeArProvider);
   final resultado = await buscar(ref.watch(localQualidadeArProvider).posicao);
   return resultado.getOrThrow();

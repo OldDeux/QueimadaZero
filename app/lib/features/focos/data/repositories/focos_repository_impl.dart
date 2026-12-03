@@ -5,17 +5,27 @@ import '../../../../core/result.dart';
 import '../../domain/entities/area_busca.dart';
 import '../../domain/entities/foco.dart';
 import '../../domain/entities/focos_ativos.dart';
+import '../../domain/entities/vento.dart';
 import '../../domain/repositories/focos_repository.dart';
 import '../datasources/focos_local_datasource.dart';
 import '../datasources/focos_remote_datasource.dart';
+import '../datasources/vento_remote_datasource.dart';
 
 /// [FocosRepository] com a API do INPE e a última busca salva como reserva.
+///
+/// Busca também o vento ([VentoRemoteDataSource]) e o guarda com os focos,
+/// para estimar a fumaça quando o INPE não atualizar (#25).
 class FocosRepositoryImpl implements FocosRepository {
-  FocosRepositoryImpl(this._remoto, this._local, {DateTime Function()? agora})
-    : _agora = agora ?? DateTime.now;
+  FocosRepositoryImpl(
+    this._remoto,
+    this._local, {
+    this._vento,
+    DateTime Function()? agora,
+  }) : _agora = agora ?? DateTime.now;
 
   final FocosRemoteDataSource _remoto;
   final FocosLocalDataSource _local;
+  final VentoRemoteDataSource? _vento;
   final DateTime Function() _agora;
 
   /// Um foco conta como ativo se foi detectado nas últimas 24 horas. O INPE
@@ -26,10 +36,12 @@ class FocosRepositoryImpl implements FocosRepository {
   Future<Result<FocosAtivos>> listarFocosAtivos(AreaBusca area) async {
     try {
       final agora = _agora();
+      final vento = _buscarVento(area);
       final focos = await _remoto.buscarFocos(area);
       final resultado = FocosAtivos(
         focos: _ativosNaArea(focos, area, agora),
         atualizadoEm: agora,
+        vento: await vento,
       );
       await _salvar(area, resultado);
       return Success(resultado);
@@ -39,6 +51,16 @@ class FocosRepositoryImpl implements FocosRepository {
       return _doCache(area, ServerFailure(e.message));
     } catch (_) {
       return _doCache(area, const UnexpectedFailure());
+    }
+  }
+
+  /// O vento é um extra: se falhar, os focos aparecem do mesmo jeito, só
+  /// sem estimativa da fumaça.
+  Future<Vento?> _buscarVento(AreaBusca area) async {
+    try {
+      return await _vento?.buscarVento(area);
+    } catch (_) {
+      return null;
     }
   }
 
@@ -81,6 +103,7 @@ class FocosRepositoryImpl implements FocosRepository {
           focos: salva.focos.focos,
           atualizadoEm: salva.focos.atualizadoEm,
           doCache: true,
+          vento: salva.focos.vento,
         ),
       );
     } on CacheException {

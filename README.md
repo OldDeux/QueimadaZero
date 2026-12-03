@@ -80,6 +80,7 @@ A evolução do aplicativo é acompanhada nas [issues](https://github.com/OldDeu
 - `lauralimab`: tela de dicas respiratórias (#13, PR #43 incorporado à `main`).
 - `lauralimab`: primeira etapa visual de Alertas e Meus relatos (#14, PR #44 em revisão; integração real pendente).
 - `lauralimab`: atualização da documentação da Unidade II (#31, nesta branch).
+- `OldDeux`: elaboração da modelagem do Firestore e do mapeamento das entidades Dart para a Unidade II.
 
 Esses registros complementam as responsabilidades das atividades anteriores, apresentadas acima.
 
@@ -109,6 +110,7 @@ Os principais arquivos de documentação são:
 * `docs/prioridade-focos.md` — prioridade dos focos: fórmula, pesos e fatores;
 * `docs/fumaca-vento.md` — fumaça estimada pelo vento quando o INPE não atualiza;
 * `docs/foto-relato.md` — foto do relato (compressão e remoção do EXIF) e envio sem duplicar;
+* [`docs/modelagem-firestore.md`](docs/modelagem-firestore.md) — coleções, regras de acesso e mapeamento das entidades Dart;
 * `docs/mapa-offline.md` — mapa sem internet: o que fica salvo e por que não há download de região;
 * `docs/testes-automatizados.md` — os testes de cada cenário da #30 e como eles evitam a rede;
 * `CHANGELOG.md` — registro das alterações feitas no projeto.

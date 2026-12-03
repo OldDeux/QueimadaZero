@@ -289,6 +289,8 @@ Geolocalização em tempo real com opção de desativar (#20).
 
 ### Adicionado
 
+* `docs/diagrama-de-classes.md` com o diagrama geral e as visões por domínio da Unidade II, e link para o documento no `README.md`.
+
 Primeira etapa da interface de relato de fumaça (#12).
 
 * Implementação visual da tela "Estou vendo fumaça".

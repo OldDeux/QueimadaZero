@@ -77,6 +77,7 @@ Responsável por:
 
 A evolução do aplicativo é acompanhada nas [issues](https://github.com/OldDeux/QueimadaZero/issues), nos pull requests e no [Project da Unidade II](https://github.com/users/marcos-grocha/projects/4).
 
+- `OldDeux`: elaboração dos diagramas UML e da documentação dos modelos de domínio da Unidade II.
 - `lauralimab`: tela de dicas respiratórias (#13, PR #43 incorporado à `main`).
 - `lauralimab`: primeira etapa visual de Alertas e Meus relatos (#14, PR #44 em revisão; integração real pendente).
 - `lauralimab`: atualização da documentação da Unidade II (#31, nesta branch).
@@ -100,6 +101,7 @@ Os principais arquivos de documentação são:
 * `docs/prototipoAltaFidelidade.pdf` — protótipo de alta fidelidade;
 * `docs/justificativas.md` — justificativas das decisões de UI/UX;
 * `docs/arquitetura.md` — Clean Architecture do app e como criar uma funcionalidade;
+* [`docs/diagrama-de-classes.md`](docs/diagrama-de-classes.md) — modelos de domínio e seus relacionamentos em UML;
 * `docs/navegacao.md` — fluxo de navegação, rotas e tema do app;
 * `docs/localizacao.md` — como o app usa o GPS e respeita a escolha de desligar a localização;
 * `docs/alertas.md` — alerta de proximidade: raio, regra contra repetição, som e vibração;

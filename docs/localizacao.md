@@ -7,7 +7,7 @@ O app usa o GPS para os alertas de proximidade e para marcar o local do relato. 
 * **Começa desligada.** Até a pessoa ligar, o app não aciona o GPS.
 * **Explica antes de pedir.** Ao ligar a chave nas configurações, o app mostra para que usa a localização. Só depois o celular pede a permissão. A decisão está em [`justificativas.md`](justificativas.md) (seção "Privacidade").
 * **Desliga na hora.** Ao desligar a chave, o GPS para e a escolha fica salva no celular.
-* **Vale com o app fechado.** Os alertas em segundo plano também respeitam a escolha.
+* **Alertas enquanto o app está em uso.** O monitor local depende do rastreamento autorizado. O fluxo de push quando o app está fechado segue na [#22](https://github.com/OldDeux/QueimadaZero/issues/22).
 
 Quando a permissão é negada, a tela diz o que fazer:
 
@@ -22,7 +22,7 @@ Na versão web, o botão de ajustes não aparece, porque o navegador não deixa 
 ## Como usar em outra funcionalidade
 
 * **Na tela:** observe o `posicaoProvider`. Ele traz a posição atual, ou `null` com a localização desligada.
-* **Fora da tela (alertas em segundo plano, #21 e #22):** chame o `VerificarRastreamento` antes de usar a posição. Se ele devolver `false`, não use o GPS.
+* **Em casos de uso que dependem do rastreamento:** chame o `VerificarRastreamento` antes de usar a posição. Se ele devolver `false`, não use o GPS.
 * **Para pedir a permissão:** abra a rota `Rotas.permissaoLocalizacao` com `context.push<bool>(...)`. Ela fecha com `true` se a localização foi ligada.
 
 Nunca chame o `geolocator` direto de uma tela. Assim a escolha da pessoa é sempre respeitada.

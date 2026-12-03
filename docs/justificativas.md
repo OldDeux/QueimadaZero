@@ -77,7 +77,7 @@ O fluxo principal ficou assim:
 | Faixa "sem internet" | Avisa que os dados são os salvos no celular e de que horas eles são |
 | Janela de confirmação | Pergunta antes de excluir um relato, porque não dá para desfazer |
 
-**Sobre os status do relato:** os documentos não diziam quem confirma um relato, e não queríamos inventar uma equipe que analisa cada um. Por isso, o relato fica **Enviado**, vira **Confirmado** quando coincide com um foco do INPE ou com outros relatos perto do mesmo lugar, e fica **Não confirmado** quando não aparece nada parecido.
+**Sobre os status no protótipo:** o grupo propôs os estados **Enviado**, **Confirmado** e **Não confirmado**. A ideia era usar a coincidência com focos do INPE ou com relatos próximos, sem uma equipe de análise manual. O fluxo entregue mostra os itens na fila e os retira quando o servidor confirma a gravação. Essa confirmação técnica ainda não cria os status de análise do protótipo.
 
 ## 6. Acessibilidade
 
@@ -94,76 +94,39 @@ Para quando o app for desenvolvido, ficam dois pontos: respeitar o tamanho de fo
 O app vai ser usado em situações bem diferentes. A Ana usa em casa ou no trabalho. O Joaquim, brigadista, usa em campo, no sol, com fumaça e sinal fraco. Por isso:
 
 - **Sol forte:** alto contraste e letras em negrito nas informações principais.
-- **Pressa e uma mão só:** botões grandes, menu embaixo e o relato com só a localização obrigatória. A foto é recomendada, e a descrição é opcional.
+- **Pressa e uma mão só:** botões grandes e menu embaixo. No formulário atual, a foto e a confirmação da posição são obrigatórias, e a descrição é opcional.
 - **Sinal fraco ou sem internet:** o mapa mostra os dados salvos, com a hora da última atualização. Um relato feito sem internet é enviado quando a conexão volta.
-- **App fechado:** a notificação chega mesmo com o celular bloqueado, porque o alerta de proximidade é a funcionalidade mais importante do projeto.
+- **App fechado:** o protótipo prevê notificação com o celular bloqueado. A entrega atual gera alertas locais enquanto o app está em uso. O envio regional continua pendente.
 - **Celular simples:** evitamos animações pesadas e mapas 3D.
 - **Privacidade:** o app explica para que usa a localização antes de pedir, deixa desligar nas configurações e não mostra o nome de quem enviou o relato.
 
 ## 8. Arquitetura do sistema
 
-O app vai ser feito em **Flutter**, com a linguagem **Dart**, e vai usar o **Firebase** como back-end.
+O aplicativo usa Flutter e Dart, com Android como plataforma prioritária e build Web de apoio. A Clean Architecture organiza domínio, dados e apresentação por funcionalidade. O Riverpod conecta fontes, repositórios, casos de uso e telas. Nos testes, os providers permitem substituir as dependências. [Arquitetura](arquitetura.md)
 
-Escolhemos o Flutter porque, com um código só, dá para fazer o app para Android, que é a nossa prioridade, e também para iOS, se um dia precisar. O Firebase foi escolhido porque já tem pronto quase tudo que o QueimadaZero precisa (banco de dados, armazenamento de fotos e notificações), funciona bem com o Flutter e tem um plano gratuito. Assim a gente não precisa criar um servidor do zero.
+### Armazenamento e plano Spark
 
-### Visão geral
+A equipe adotou bytes no campo `denuncias.foto` para manter o Spark sem depender de um bucket do Firebase Storage. O app aplica a orientação da imagem, remove EXIF, converte para JPEG e reduz qualidade e dimensões até 500 KiB. O formulário exige foto. As regras aceitam o campo ausente e, quando presente, conferem seu tipo, tamanho e SHA-256. O índice do campo foi desabilitado, e o cliente não tem permissão de leitura da denúncia. [Foto](foto-relato.md) · [Modelagem](modelagem-firestore.md) · [Índices](../firestore.indexes.json) · [Regras](../firestore.rules) · [PR #59](https://github.com/OldDeux/QueimadaZero/pull/59)
 
-A arquitetura tem três partes:
+### Identificação local, sessão anônima e Meus relatos
 
-1. **O app no celular (Flutter):** as telas e tudo que a pessoa usa.
-2. **O Firebase (na nuvem):** guarda os relatos, os focos e as fotos, e manda as notificações.
-3. **Os dados do INPE:** a fonte oficial dos focos de queimada.
+A entrada do PR #64 pede nome, sem senha nem e-mail, e o guarda no dispositivo. O PR #75 liga a fila ao Firebase Auth e usa uma sessão anônima para atender às regras de gravação. O lote cria uma denúncia privada e uma ocorrência consultável com o mesmo hash. Nome e UID ficam fora dos dois documentos. A posição enviada corresponde à observação confirmada pela pessoa.
 
-```
- Celular (app Flutter)  <------>  Firebase  <------  Dados abertos do INPE
-  - telas                          - banco de dados (relatos e focos)
-  - GPS                            - fotos dos relatos
-  - dados salvos no celular        - notificações
-```
+Meus relatos mostra a fila e o histórico local de envios. Quando o servidor confirma a gravação, o app guarda o identificador e o horário no dispositivo e retira o item da fila. A lista usa esse registro local, sem associar relatos ao perfil pelo Firebase. O detalhe do relato e a confirmação pelo agrupamento ainda faltam. [Navegação](navegacao.md) · [Fila](fila-relatos.md) · [PR #64](https://github.com/OldDeux/QueimadaZero/pull/64) · [PR #75](https://github.com/OldDeux/QueimadaZero/pull/75)
 
-### Componentes e função de cada um
+### Processamento no aplicativo e FCM
 
-| Componente | Função no projeto |
-|---|---|
-| **App em Flutter** | As telas: mapa, relato, meus relatos, qualidade do ar, orientações e configurações |
-| **Mapa (flutter_map, com OpenStreetMap)** | Mostra os focos, o mapa de calor e a localização da pessoa. É gratuito e dá para guardar a região no celular, para usar sem internet |
-| **GPS do celular (geolocator)** | Calcula a distância até os focos e marca o local do relato, sempre com permissão |
-| **Câmera (image_picker)** | Tira ou escolhe a foto do relato |
-| **Firebase Authentication (modo anônimo)** | Cria uma identificação para o celular sem a pessoa precisar fazer cadastro. É assim que o "Meus relatos" sabe quais relatos são dela, mesmo sem login |
-| **Cloud Firestore (banco de dados)** | Guarda os relatos e os focos. Ele também guarda uma cópia no celular: se a pessoa estiver sem internet, o relato fica salvo e é enviado sozinho quando a conexão volta |
-| **Firebase Storage** | Guarda as fotos dos relatos |
-| **Cloud Functions** | Rodam no Firebase de tempos em tempos para: buscar os focos novos do INPE, confirmar os relatos que coincidem com esses focos ou com outros relatos perto, e decidir quem deve receber alerta |
-| **Firebase Cloud Messaging** | Manda a notificação de alerta, mesmo com o app fechado |
+O app consulta diretamente o INPE e a Open-Meteo, calcula proximidade e prioridade, estima fumaça com o vento salvo e gerencia a fila local. A equipe manteve o Spark e não usa Cloud Functions, cujo deploy exige Blaze. O algoritmo de agrupamento existe e usa a fonte demonstrativa. A consulta por área das ocorrências do Firestore ainda precisa ser ligada. O SDK nativo de FCM está na configuração Android; tópicos regionais, renovação de tokens e a infraestrutura que publica alertas com o app fechado seguem pendentes. [Planos do Firebase](https://firebase.google.com/docs/projects/billing/firebase-pricing-plans) · [Agrupamento](agrupamento-relatos.md) · [#22](https://github.com/OldDeux/QueimadaZero/issues/22)
 
-### Como funciona na prática
+### Cache de mapa e dados ambientais
 
-1. Uma Cloud Function busca os focos novos do INPE e salva no banco de dados.
-2. Quando alguém envia um relato, ele vai para o banco, e a foto vai para o Storage.
-3. A Cloud Function compara o relato com os focos do INPE e com outros relatos perto. Se coincidir, o relato vira **Confirmado**.
-4. Se aparecer um foco perto de quem está com a localização ligada, o Firebase manda a notificação.
-5. Sem internet, o app mostra o que já estava salvo no celular e envia os relatos pendentes quando a conexão volta.
+O app guarda os tiles raster do OpenStreetMap já exibidos. O servidor público veda a busca antecipada em massa. O cache segue os cabeçalhos do servidor e revalida os trechos vencidos quando possível. Sem rede, um trecho nunca visto fica indisponível. A última busca de focos fica salva separadamente e exibe o horário dos dados. O download antecipado de região inteira exigiria outra fonte que autorize essa operação. [Mapa offline](mapa-offline.md) · [Política dos tiles do OpenStreetMap](https://operations.osmfoundation.org/policies/tiles/)
 
-### Organização do código
-
-O app segue a **Clean Architecture**, separado por funcionalidade (focos, relato, alertas, qualidade do ar e dicas). Cada funcionalidade tem três partes:
-
-- **Domínio:** as regras e os dados do negócio, por exemplo um `Relato` (foto, local, descrição, status e data) e um `Foco` (local, nível de risco, fonte e horário).
-- **Dados:** o que conversa com fora do app (Firebase, INPE, GPS, câmera, dados salvos no celular).
-- **Apresentação:** o que aparece para a pessoa (mapa, relato, alertas...).
-
-Assim dá para trocar uma fonte de dados, como a API de qualidade do ar, sem mexer nas telas. Os detalhes estão em [`arquitetura.md`](arquitetura.md).
+A Open-Meteo fornece vento e US AQI. O PR #74 completou a aba do ar, a atualização a cada cinco minutos e a ligação do AQI à prioridade. O último dado próximo pode ser usado como reserva. A fila persiste no dispositivo e envia quando há conexão e uma tentativa ocorre. O app desativa a persistência nativa do Firestore para evitar uma segunda fila. [PR #74](https://github.com/OldDeux/QueimadaZero/pull/74) · [Envio anônimo](envio-anonimo.md)
 
 ### Gerência de estado: Riverpod
 
-Entre Riverpod e Bloc, escolhemos o **Riverpod**:
-
-- **Menos código para cada tela.** No Bloc, cada tela precisa de eventos, estados e uma classe Bloc. No Riverpod, um provider já resolve, o que ajuda um grupo que está aprendendo Flutter.
-- **Já faz a ligação entre as partes.** O Riverpod também entrega a cada tela o que ela precisa (repositório, caso de uso), sem precisar de outro pacote para isso.
-- **Combina com o que o app faz.** O app atualiza a qualidade do ar a cada 5 minutos e acompanha a posição do GPS. O Riverpod lida bem com dados que mudam com o tempo e recalcula sozinho o que depende deles, como a distância até os focos.
-- **Fácil de testar.** Nos testes, dá para trocar qualquer parte por uma versão falsa, por exemplo simular a API do INPE fora do ar.
-- **Estados padronizados.** Todo dado carregado tem os mesmos estados: carregando, sucesso, erro e offline. Todas as telas mostram esses estados do mesmo jeito, então o app nunca quebra quando uma API falha.
-
-A fonte dos dados de qualidade do ar ainda vamos pesquisar. Precisamos de uma que use o índice brasileiro (IQAr), que é o que aparece no protótipo.
+A equipe escolheu Riverpod em vez de Bloc porque os fluxos do QueimadaZero podiam compartilhar fontes, repositórios e casos de uso por providers, com menos classes de coordenação do que a estrutura com eventos e estados avaliada para o projeto. A escolha também facilita expressar dependências entre a consulta ambiental, a posição do GPS e a fila. Os testes podem substituir fontes por `overrideWithValue`, e as telas que usam `AsyncValueView` compartilham a apresentação de carregamento, falha e nova tentativa. [Arquitetura](arquitetura.md)
 
 ## 9. Do baixa para o alta fidelidade
 
@@ -173,18 +136,6 @@ Algumas coisas mudaram entre as duas versões depois que conferimos o protótipo
 - **Entraram telas que faltavam:** permissão de localização, notificação com o celular bloqueado, mapa sem internet, configurações e confirmação antes de excluir um relato.
 - **Os focos ganharam etiqueta com o nível escrito**, para não depender só da cor.
 
-## 10. Decisões revisadas durante a Unidade II (26/11/2026)
+## 10. Validação na Unidade II
 
-### Urgência e legibilidade
-
-A implementação do tema claro com texto escuro e destaques em laranja/vermelho mantém a proposta do protótipo (#15). A navegação com quatro abas e os botões de acesso rápido reduzem os passos para chegar às funções principais. A tela de dicas respiratórias (#13) separa cuidados gerais das recomendações para asma e DPOC, com textos e ícones nos cards.
-
-### Estado e organização técnica
-
-O Riverpod foi adotado para a gerência de estado (#7), e a estrutura em camadas por funcionalidade segue a Clean Architecture (#6). O componente `AsyncValueView` padroniza carregamento, erro e falta de conexão; isso facilita testar o comportamento da interface sem depender de serviços externos.
-
-### Dados ambientais e agrupamento de ocorrências
-
-A integração ambiental está em desenvolvimento no PR #41 (#17). Ainda é necessário definir como apresentar ao usuário o índice e a origem dos dados, incluindo o horário de atualização. O agrupamento por distância e tempo (#24) continua planejado: a ideia é evitar vários marcadores ou alertas para uma mesma ocorrência, sem esconder a quantidade de denúncias consideradas.
-
-As referências a Firebase, GPS, envio de relatos, alertas automáticos e mapas offline nas seções anteriores representam a arquitetura planejada, não funcionalidades já concluídas na `main`.
+A navegação atual usa quatro abas, confirma o GPS no formulário e abre Meus relatos depois do registro local. O protótipo também previa confirmação com protocolo, detalhe completo do enviado e notificação na tela bloqueada. Essas diferenças estão detalhadas na [navegação](navegacao.md) e no [escopo](escopo.md).

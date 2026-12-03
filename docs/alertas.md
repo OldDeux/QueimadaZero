@@ -22,8 +22,8 @@ A distância é a linha reta entre os dois pontos, calculada com a fórmula de h
 
 ## Para as outras issues
 
-* **#14 (tela de alertas):** o histórico está no `alertasProvider`, do mais novo para o mais antigo.
-* **#22 (notificação com o app fechado):** use o mesmo `VerificarProximidade`, para o alerta não se repetir entre a notificação e o app aberto.
+* **#14 (tela de alertas):** `AlertasPage` consulta o `alertasProvider`, mostra o histórico local do mais novo para o mais antigo e abre o detalhe selecionado. [PR #73](https://github.com/OldDeux/QueimadaZero/pull/73)
+* **#22 (notificação com o app fechado):** fluxo de push regional ainda pendente. O monitor atual e o histórico local não dependem do envio por FCM.
 
 ## Demonstração
 

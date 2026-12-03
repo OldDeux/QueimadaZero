@@ -7,7 +7,7 @@ Quem mora em área rural pode abrir o app sem sinal. Por isso, o mapa guarda no 
 O mapa usa os pedaços (tiles) do OpenStreetMap. A [política de uso](https://operations.osmfoundation.org/policies/tiles/) dele:
 
 * **proíbe** baixar áreas que a pessoa não está vendo, como um botão "baixar para uso offline";
-* **permite e pede** guardar os pedaços já vistos, por pelo menos 7 dias, respeitando a validade que o servidor manda.
+* **permite e pede** guardar os pedaços já vistos, seguindo os cabeçalhos de cache ou, quando eles não puderem ser lidos, por pelo menos sete dias.
 
 Então o app guarda só o que já apareceu na tela. Na prática, a região onde a pessoa mora e que ela costuma olhar fica disponível sem sinal. Baixar uma região inteira pediria outro provedor de mapas, que em geral exige chave de API e pode ser pago.
 

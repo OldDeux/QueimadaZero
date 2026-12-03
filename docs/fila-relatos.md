@@ -5,9 +5,9 @@ Quem vê fumaça pode estar sem sinal. Por isso, o relato é guardado no celular
 ## Como funciona
 
 1. **Ao tocar em "Enviar relato"**, o `EnfileirarRelato` guarda na fila a foto já tratada ([`foto-relato.md`](foto-relato.md)), a posição confirmada na tela, a descrição e a hora.
-   * Todo relato passa pela fila, com ou sem internet. Assim existe um só caminho de envio, e nenhum relato se perde se o app fechar no meio.
+   * Todo relato passa pela fila, com ou sem internet. Assim existe um só caminho de envio, e, depois de persistido, o relato continua disponível ao reabrir o app.
    * A mesma foto não entra duas vezes na fila. Se ela já foi enviada antes (#28), o app avisa e não guarda de novo.
-2. **O `EnviadorFila` tenta enviar:**
+2. **O `EnviadorFila` tenta enviar enquanto o app está em execução:**
    * logo depois do toque em "Enviar";
    * quando o celular volta a ter rede;
    * a cada 2 minutos, porque estar numa rede não garante internet;
@@ -22,18 +22,18 @@ O id do documento no Firestore é o hash da foto. Mesmo que o app feche entre o 
 ## Onde aparece
 
 * **Tela "Estou vendo fumaça":** a localização atual com coordenadas e precisão, a descrição e o botão "Enviar relato". O botão só fica ativo com foto e localização confirmada. A posição confirmada fica fixa mesmo se o GPS atualizar; se a localização for desligada, falhar ou a pessoa pedir uma atualização, é preciso confirmar novamente. Depois do toque, o app vai para "Meus relatos" com o aviso "Relato salvo. Ele será enviado assim que houver internet.".
-* **Meus relatos:** a seção "Esperando envio" lista os relatos da fila com o status "Na fila", a hora, a descrição e as tentativas que falharam.
+* **Meus relatos:** “Esperando envio” lista as pendências com hora, descrição e tentativas que falharam. “Relatos enviados” lista os registros locais confirmados com identificador e horário.
 
 ## Limites
 
-* **Até 6 relatos na fila.** Cada foto tem até 500 KB, e o armazenamento do navegador guarda só uns 5 MB. Com a fila cheia, o app avisa para a pessoa se conectar antes de relatar de novo, em vez de perder o relato. O banco local da #18 pode aumentar esse limite.
+* **Até 6 relatos na fila.** Cada foto tem até 500 KiB, e o armazenamento do navegador guarda só uns 5 MB. Com a fila cheia, o app avisa para a pessoa se conectar antes de relatar de novo, em vez de perder o relato. O banco local da #18 pode aumentar esse limite.
 * **Envio ao servidor.** A fila envia pelo Firestore, de forma anônima (#26, [`envio-anonimo.md`](envio-anonimo.md)).
 * **Modo de demonstração.** Com `--dart-define=FOCOS_DEMONSTRACAO=true`, o `EnvioDemonstracaoRepository` finge o envio. Dá para ver a fila segurar o relato com a rede desligada e soltar quando ela volta.
 
 ## Para as outras issues
 
 * **#12 (relato):** a tela usa a localização atual (#20) e exige a confirmação do local antes de guardar o relato na fila. A autorização do GPS continua sob controle da pessoa.
-* **#14 (Meus relatos):** os relatos enviados ainda não aparecem na lista. O registro de envios (#28) guarda só o id e a hora; mostrar a foto e o status depois do envio pede guardar mais dados.
+* **#14 (Meus relatos):** o histórico usa o registro de envios da #28, que guarda identificador e horário. A tela não abre detalhe nem consulta denúncias enviadas no servidor. [PR #76](https://github.com/OldDeux/QueimadaZero/pull/76)
 
 ## Testes
 

@@ -10,23 +10,36 @@ A definição das funcionalidades e requisitos foi baseada no estudo de caso, na
 
 A persona prioritária é Ana Maria, que representa uma usuária que precisa receber informações rápidas sobre queimadas próximas, compreender o risco da fumaça e saber quais medidas de proteção pode tomar. Joaquim Ferreira representa o uso do aplicativo por um brigadista voluntário, principalmente em situações de campo e em regiões com conexão instável.
 
-### Acompanhamento da implementação — Unidade II (26/11/2026)
+### Acompanhamento da implementação — Unidade II
 
-Os requisitos abaixo continuam sendo os objetivos do projeto. Esta tabela registra o que já existe no aplicativo e o que ainda está em desenvolvimento, sem confundir protótipo com funcionalidade pronta.
+O quadro considera o código de `e68f075`, incluído no resultado do merge local, e as issues consultadas em 02/12/2026. As descrições nas seções seguintes preservam os requisitos originais. As evidências indicam o que está implementado e o que precisa de integração ou validação.
 
-| Funcionalidade | Situação em 26/11/2026 |
-|---|---|
-| F01 — Mapa | A rota e a tela inicial existem; os focos no mapa dependem das issues #11 e #16. |
-| F02 — Mapa de calor | Ainda pendente (#11). |
-| F03 — Registro de fumaça | Botão e rota existentes; câmera, GPS e envio pendentes (#12). |
-| F04 — Meus relatos | Interface e estados vazios no PR #44; histórico real ainda pendente (#14). |
-| F05 — Alertas de proximidade | Interface de histórico no PR #44; geração e recebimento de alertas dependem de #21 e #22. |
-| F06 — Qualidade do ar | Tela provisória; integração de dados ambientais em andamento no PR #41 (#17). |
-| F07 — Dicas de proteção | Tela implementada com cards e conteúdo local na issue #13 (PR #43 incorporado). |
-| F08 — Consulta offline | Dicas locais disponíveis; cache de mapas e dados ambientais segue pendente (#18 e #19). |
-| F09 — Dados públicos de queimadas | Integração dos focos do INPE pendente (#16). |
+| IDs | Estado | Evidências e limites |
+| --- | --- | --- |
+| F01, RF01–RF03 | Concluído para dados públicos | Home, mapa, lista e painel de foco disponíveis. A camada colaborativa depende da consulta de ocorrências por área. [PR #54](https://github.com/OldDeux/QueimadaZero/pull/54) |
+| F02, RF04 | Concluído | O mapa oferece camada de calor e legenda. [PR #54](https://github.com/OldDeux/QueimadaZero/pull/54) |
+| F03, RF06–RF07 | Concluído para relatos com foto | A pessoa confirma o GPS. O relato é persistido e segue por lote autenticado no Firestore. [PR #71](https://github.com/OldDeux/QueimadaZero/pull/71) · [PR #75](https://github.com/OldDeux/QueimadaZero/pull/75) |
+| RF08 | Parcialmente implementado | Câmera e galeria geram JPEG de até 500 KiB sem EXIF. O fluxo exige foto, embora o requisito a admita quando disponível e as regras aceitem sua ausência. [Foto](foto-relato.md) · [Regras](../firestore.rules) |
+| F04, RF09 | Parcialmente implementado | Meus relatos lista as pendências e os envios registrados no aparelho com identificador e horário. O detalhe e a consulta remota por perfil continuam pendentes. [PR #76](https://github.com/OldDeux/QueimadaZero/pull/76) [Fila](fila-relatos.md) · [#14](https://github.com/OldDeux/QueimadaZero/issues/14) |
+| F05, RF10 | Parcialmente implementado | Alertas locais usam distância, prioridade e histórico. A tela lê os alertas salvos; push regional com o app fechado continua pendente. [Alertas](alertas.md) · [PR #73](https://github.com/OldDeux/QueimadaZero/pull/73) · [#22](https://github.com/OldDeux/QueimadaZero/issues/22) |
+| F06, RF11 | Concluído para o fluxo de AQI | Home e aba exibem AQI, horário e faixa. O provider atualiza a cada cinco minutos e fornece AQI à prioridade. A #17 permanece aberta no GitHub. [PR #74](https://github.com/OldDeux/QueimadaZero/pull/74) |
+| F07, RF12 | Concluído | Orientações e dicas para grupos de risco são consultáveis sem rede. [PR #43](https://github.com/OldDeux/QueimadaZero/pull/43) |
+| F08, RF14 | Parcialmente implementado | Tiles vistos, focos e AQI podem ser reutilizados localmente. Download antecipado de regiões e cache ambiental completo não estão implementados. [Mapa offline](mapa-offline.md) · [#18](https://github.com/OldDeux/QueimadaZero/issues/18) |
+| F09, RF13 | Concluído | O app complementa o monitoramento com os focos públicos do INPE. [Focos](focos.md) · [PR #51](https://github.com/OldDeux/QueimadaZero/pull/51) |
+| RF15 | Parcialmente implementado | A rede atualiza focos e AQI. O envio publica ocorrências; a leitura remota por área ainda falta. [Agrupamento](agrupamento-relatos.md) |
+| RF05, RNF04 | Implementado para os controles descritos | GPS depende de autorização e pode ser desligado. A denúncia não guarda nome ou UID, e o cliente não lê a foto e a descrição. A revisão é técnica e não equivale a auditoria legal. [Localização](localizacao.md) · [Modelagem](modelagem-firestore.md) |
+| RNF01 | Parcialmente implementado | A Home tem atalho direto. O caminho básico do relato tem ao menos quatro ações no app, incluindo acionar a foto, confirmar GPS e enviar. [Navegação](navegacao.md) |
+| RNF02, RNF03, RNF10 | Parcialmente verificados | Tema claro, rótulos, alternativa em lista e testes de contraste e largura reduzida estão disponíveis. Fontes ampliadas, leitor de tela e uso sob sol pedem verificação prática. [Justificativas](justificativas.md) · [Testes de tema](../app/test/core/theme) |
+| RNF05, RNF06 | Não verificados integralmente | A foto é processada fora da interface. O ambiente prevê builds Android e Web. Desempenho e execução da versão final em aparelho básico estão pendentes. [#70](https://github.com/OldDeux/QueimadaZero/issues/70) |
+| RNF07, RNF08 | Parcialmente implementados | Timeout, estados de erro e cache preservam parte do fluxo em rede instável. Áreas sem cache e consultas novas dependem de rede. [Mapa offline](mapa-offline.md) · [Testes](testes-automatizados.md) |
+| RNF09 | Implementado para o envio da fila | O app retenta quando há conexão. Em caso de recusa, só registra como já enviado se encontrar a ocorrência correspondente. A atualização do mapa colaborativo ainda depende de leitura por área. [Envio](envio-anonimo.md) |
 
-A base do aplicativo já conta com navegação (#15), Clean Architecture (#6), Riverpod (#7), Docker (#34) e CI (#36). Os requisitos que dependem de GPS, Firebase e dados externos ainda precisam ser validados com suas respectivas integrações.
+**Aditivo e avaliação acadêmica**
+
+- **Entrada e autenticação.** A entrada por nome da #9 é local e separada da sessão anônima usada no envio. A aceitação da combinação como tela de login acadêmica deve ser confirmada pelo grupo. [Justificativas](justificativas.md)
+- **Prioridade, agrupamento e vento.** A regra classifica os fatores disponíveis e usa AQI real. A estimativa usa vento com focos salvos. O agrupamento funciona com dados demonstrativos e ainda precisa da fonte real. [Prioridade](prioridade-focos.md) · [Agrupamento](agrupamento-relatos.md) · [Fumaça](fumaca-vento.md)
+- **Firebase, duplicidade e sincronização.** O PR #59 integrou regras e índices. O PR #75 ligou sessão anônima, lote, foto e verificação de reenvio à fila. [Modelagem](modelagem-firestore.md)
+- **Testes.** Cinco cenários acadêmicos, testes Flutter e suíte de regras estão versionados. A execução final no dispositivo é uma verificação separada. [Testes automatizados](testes-automatizados.md)
 
 ---
 

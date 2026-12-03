@@ -6,6 +6,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../domain/entities/qualidade_ar.dart';
 import '../providers/qualidade_ar_providers.dart';
 import 'cores_do_ceu.dart';
+import 'escala_qualidade_ar.dart';
 
 /// Card da Home com a qualidade do ar onde a pessoa está (issue #10).
 ///
@@ -183,7 +184,7 @@ class _ComDado extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 10),
-          _Escala(nivel: nivel),
+          EscalaQualidadeAr(nivel: nivel),
           const SizedBox(height: 8),
           Row(
             children: [
@@ -200,52 +201,6 @@ class _ComDado extends StatelessWidget {
             ],
           ),
         ],
-      ),
-    );
-  }
-}
-
-/// Barra com as 5 faixas da escala e um marcador na faixa atual.
-class _Escala extends StatelessWidget {
-  const _Escala({required this.nivel});
-
-  final NivelQualidadeAr nivel;
-
-  @override
-  Widget build(BuildContext context) {
-    return ExcludeSemantics(
-      child: SizedBox(
-        height: 14,
-        child: Row(
-          children: [
-            for (final faixa in NivelQualidadeAr.values) ...[
-              Expanded(
-                child: Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    Container(
-                      height: 6,
-                      decoration: BoxDecoration(
-                        color: faixa.cor,
-                        borderRadius: BorderRadius.circular(3),
-                      ),
-                    ),
-                    if (faixa == nivel)
-                      Container(
-                        width: 4,
-                        decoration: BoxDecoration(
-                          color: AppColors.preto,
-                          borderRadius: BorderRadius.circular(2),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-              if (faixa != NivelQualidadeAr.values.last)
-                const SizedBox(width: 4),
-            ],
-          ],
-        ),
       ),
     );
   }

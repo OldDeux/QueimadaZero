@@ -4,21 +4,49 @@
 /// da Open-Meteo no padrão US AQI, então as faixas abaixo convertem o índice
 /// para esses 5 níveis.
 enum NivelQualidadeAr {
-  boa('Boa', 'Pode fazer atividades ao ar livre normalmente.'),
+  boa('Boa', 'Pode fazer atividades ao ar livre normalmente.', [
+    'Aproveite para fazer atividades ao ar livre',
+    'Deixe a casa ventilada',
+    'Fique de olho nos alertas de queimada',
+  ]),
   moderada(
     'Moderada',
     'Quem tem problema respiratório pode sentir desconforto.',
+    [
+      'Evite exercícios ao ar livre',
+      'Beba bastante água',
+      'Crianças e idosos: atenção redobrada',
+    ],
   ),
-  ruim('Ruim', 'Evite atividades ao ar livre e feche as janelas.'),
-  muitoRuim('Muito ruim', 'Fique em casa e use máscara PFF2 se precisar sair.'),
-  pessima('Péssima', 'Não saia de casa. Procure ajuda se tiver falta de ar.');
+  ruim('Ruim', 'Evite atividades ao ar livre e feche as janelas.', [
+    'Evite atividades ao ar livre',
+    'Feche portas e janelas',
+    'Deixe o remédio da asma por perto',
+  ]),
+  muitoRuim(
+    'Muito ruim',
+    'Fique em casa e use máscara PFF2 se precisar sair.',
+    [
+      'Fique em casa o máximo possível',
+      'Use máscara PFF2 se precisar sair',
+      'Feche portas e janelas',
+    ],
+  ),
+  pessima('Péssima', 'Não saia de casa. Procure ajuda se tiver falta de ar.', [
+    'Não saia de casa',
+    'Vede as frestas das janelas com pano úmido',
+    'Procure atendimento se tiver falta de ar',
+  ]);
 
-  const NivelQualidadeAr(this.rotulo, this.orientacao);
+  const NivelQualidadeAr(this.rotulo, this.orientacao, this.cuidados);
 
   final String rotulo;
 
   /// O que fazer nesse nível, em uma frase curta.
   final String orientacao;
+
+  /// Os 3 cuidados de "O que fazer agora", na aba Qualidade do ar (#17).
+  final List<String> cuidados;
 
   /// Converte o índice US AQI (0 a 500) para um dos 5 níveis.
   static NivelQualidadeAr doIndice(int indice) {

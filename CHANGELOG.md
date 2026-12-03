@@ -76,6 +76,21 @@ Mapa sem internet (#19).
 
 * O `main` abre o mapa salvo antes do app. Se não conseguir, o mapa funciona só com internet.
 
+## [0.23.0] - 2026-12-02
+
+Configuração do Firebase (#8).
+
+### Adicionado
+
+* Inicialização do Firebase Core no Android e na Web, com o plugin Google Services no Gradle para o Android.
+* SDK nativo do Firebase Cloud Messaging incluído no build Android.
+* Regras do Firestore para criar denúncias com Auth anônimo, sem UID no documento e com validação do formato do hash.
+* Foto opcional de até 500 KiB em bytes no Firestore, com exclusão do campo dos índices, para manter o projeto no plano Spark.
+* Comparação do hash da denúncia com o SHA-256 dos bytes quando há foto.
+* Coleção `ocorrencias` com hash, localização e horário do relato para leitura autenticada. A denúncia e a ocorrência usam o hash como ID e são criadas juntas. A denúncia guarda também o horário de recebimento do servidor e aceita descrições de até 200 caracteres.
+* 13 testes no emulador de Auth e Firestore, cobrindo leitura, gravação em lote, duplicidade, horários, descrição, hash, UID e os limites da foto.
+* Auth anônimo habilitado e Firestore configurado na região de São Paulo. As regras e os índices foram publicados e validados com dados fictícios, removidos após o teste.
+
 ## [0.22.2] - 2026-12-02
 
 Testes automatizados (#30).

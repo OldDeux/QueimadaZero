@@ -19,6 +19,7 @@ import 'package:queimada_zero/features/denuncia/presentation/providers/denuncia_
 import 'package:queimada_zero/features/denuncia/presentation/providers/fila_relatos_providers.dart';
 import 'package:queimada_zero/features/localizacao/domain/entities/posicao.dart';
 import 'package:queimada_zero/features/localizacao/presentation/providers/localizacao_providers.dart';
+import 'package:queimada_zero/main.dart';
 
 import '../../localizacao/fakes.dart';
 import '../fakes.dart';
@@ -51,6 +52,8 @@ Future<void> _abrir(
   Future<Uint8List?> Function(OrigemFoto)? capturar,
   FotoRepository? repositorio,
   Posicao? posicao,
+  Stream<Posicao?>? posicoes,
+  PreferenciasFake? preferencias,
   FilaEmMemoria? fila,
 }) async {
   final router = GoRouter(
@@ -64,13 +67,20 @@ Future<void> _abrir(
   );
   await tester.pumpWidget(
     ProviderScope(
+      retry: semNovaTentativa,
       overrides: [
         cameraDataSourceProvider.overrideWithValue(
           _CameraFake(capturar ?? (_) async => null),
         ),
         if (repositorio != null)
           fotoRepositoryProvider.overrideWithValue(repositorio),
-        posicaoProvider.overrideWith((ref) => Stream.value(posicao)),
+        preferenciasLocalizacaoDataSourceProvider.overrideWithValue(
+          preferencias ??
+              PreferenciasFake(ativado: posicao != null || posicoes != null),
+        ),
+        posicaoProvider.overrideWith(
+          (ref) => posicoes ?? Stream.value(posicao),
+        ),
         filaRelatosLocalDataSourceProvider.overrideWithValue(
           fila ?? FilaEmMemoria(),
         ),
@@ -106,6 +116,7 @@ void main() {
 
   testWidgets('sem foto, o envio fica desativado', (tester) async {
     await _abrir(tester, posicao: posicaoDeTeste);
+    await _tocar(tester, 'Confirmar localização');
 
     final botaoFoto = tester.widget<OutlinedButton>(
       _botaoComTexto<OutlinedButton>('Tirar foto'),
@@ -231,6 +242,8 @@ void main() {
     Future<void> abrirComFoto(
       WidgetTester tester, {
       Posicao? posicao,
+      Stream<Posicao?>? posicoes,
+      PreferenciasFake? preferencias,
       FilaEmMemoria? fila,
     }) async {
       final tratada = img.encodeJpg(img.Image(width: 2, height: 2));
@@ -241,6 +254,8 @@ void main() {
           Success(Foto(bytes: tratada, largura: 2, altura: 2)),
         ),
         posicao: posicao,
+        posicoes: posicoes,
+        preferencias: preferencias,
         fila: fila,
       );
       await _tocar(tester, 'Tirar foto');
@@ -258,12 +273,20 @@ void main() {
       expect(botao.onPressed, isNull);
     });
 
-    testWidgets('com foto e localização, guarda o relato na fila', (
+    testWidgets('com foto e localização confirmada, guarda o relato na fila', (
       tester,
     ) async {
       final fila = FilaEmMemoria();
       await abrirComFoto(tester, posicao: posicaoDeTeste, fila: fila);
       expect(find.text('Sua localização atual'), findsOneWidget);
+      expect(
+        tester
+            .widget<FilledButton>(_botaoComTexto<FilledButton>('Enviar relato'))
+            .onPressed,
+        isNull,
+      );
+      await _tocar(tester, 'Confirmar localização');
+      expect(find.text('Localização confirmada'), findsOneWidget);
 
       await tester.ensureVisible(find.byType(TextField));
       await tester.enterText(find.byType(TextField), 'Fumaça na encosta');
@@ -271,10 +294,109 @@ void main() {
 
       expect(fila.fila.single.descricao, 'Fumaça na encosta');
       expect(fila.fila.single.latitude, posicaoDeTeste.latitude);
+      expect(fila.fila.single.longitude, posicaoDeTeste.longitude);
       expect(find.text('Tela de relatos'), findsOneWidget);
       expect(
         find.text('Relato salvo. Ele será enviado assim que houver internet.'),
         findsOneWidget,
+      );
+    });
+
+    testWidgets('GPS atualiza sem trocar as coordenadas confirmadas', (
+      tester,
+    ) async {
+      final fila = FilaEmMemoria();
+      final posicoes = StreamController<Posicao?>.broadcast();
+      addTearDown(posicoes.close);
+      await abrirComFoto(tester, posicoes: posicoes.stream, fila: fila);
+      expect(find.text('Buscando localização...'), findsOneWidget);
+      expect(find.text('Ativar localização'), findsNothing);
+      posicoes.add(posicaoDeTeste);
+      await tester.pumpAndSettle();
+      await _tocar(tester, 'Confirmar localização');
+      final nova = Posicao(
+        latitude: -12.950000,
+        longitude: -38.490000,
+        precisaoMetros: 5,
+        horario: DateTime(2026, 12, 2),
+      );
+      posicoes.add(nova);
+      await tester.pumpAndSettle();
+      expect(find.text('Localização confirmada'), findsOneWidget);
+      expect(
+        find.text('Latitude: ${posicaoDeTeste.latitude.toStringAsFixed(6)}'),
+        findsOneWidget,
+      );
+      await _tocar(tester, 'Enviar relato');
+      expect(fila.fila.single.latitude, posicaoDeTeste.latitude);
+      expect(fila.fila.single.longitude, posicaoDeTeste.longitude);
+    });
+
+    testWidgets('atualizar localização exige confirmar novamente', (
+      tester,
+    ) async {
+      await abrirComFoto(tester, posicao: posicaoDeTeste);
+      await _tocar(tester, 'Confirmar localização');
+      await _tocar(tester, 'Atualizar localização');
+      expect(find.text('Confirmar localização'), findsOneWidget);
+      expect(find.text('Localização confirmada'), findsNothing);
+      expect(
+        tester
+            .widget<FilledButton>(_botaoComTexto<FilledButton>('Enviar relato'))
+            .onPressed,
+        isNull,
+      );
+    });
+
+    testWidgets('GPS com falha invalida a confirmação e bloqueia o envio', (
+      tester,
+    ) async {
+      final posicoes = StreamController<Posicao?>.broadcast();
+      addTearDown(posicoes.close);
+      await abrirComFoto(tester, posicoes: posicoes.stream);
+      posicoes.add(posicaoDeTeste);
+      await tester.pumpAndSettle();
+      await _tocar(tester, 'Confirmar localização');
+      posicoes.addError(const LocalizacaoFailure('O GPS está desligado.'));
+      await tester.pumpAndSettle();
+      expect(find.text('O GPS está desligado.'), findsOneWidget);
+      expect(find.text('Tentar novamente'), findsOneWidget);
+      expect(find.text('Localização confirmada'), findsNothing);
+      expect(
+        tester
+            .widget<FilledButton>(_botaoComTexto<FilledButton>('Enviar relato'))
+            .onPressed,
+        isNull,
+      );
+    });
+
+    testWidgets('desativar a localização invalida a confirmação anterior', (
+      tester,
+    ) async {
+      final preferencias = PreferenciasFake(ativado: true);
+      await abrirComFoto(
+        tester,
+        posicao: posicaoDeTeste,
+        preferencias: preferencias,
+      );
+      await _tocar(tester, 'Confirmar localização');
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(RelatarPage)),
+        listen: false,
+      );
+      await container.read(rastreamentoProvider.notifier).desativar();
+      await tester.pumpAndSettle();
+      expect(find.text('Localização desligada'), findsOneWidget);
+      expect(find.text('Localização confirmada'), findsNothing);
+      preferencias.ativado = true;
+      container.invalidate(rastreamentoProvider);
+      await tester.pumpAndSettle();
+      expect(find.text('Confirmar localização'), findsOneWidget);
+      expect(
+        tester
+            .widget<FilledButton>(_botaoComTexto<FilledButton>('Enviar relato'))
+            .onPressed,
+        isNull,
       );
     });
   });

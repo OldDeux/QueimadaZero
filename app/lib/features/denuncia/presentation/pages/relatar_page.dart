@@ -4,17 +4,19 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/error/failures.dart';
 import '../../../../core/result.dart';
 import '../../../../core/router/rotas.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../domain/entities/foto.dart';
+import '../../../localizacao/domain/entities/posicao.dart';
 import '../../../localizacao/presentation/providers/localizacao_providers.dart';
+import '../../domain/entities/foto.dart';
 import '../../domain/entities/origem_foto.dart';
 import '../../domain/usecases/fila_relatos.dart';
 import '../providers/denuncia_providers.dart';
 import '../providers/fila_relatos_providers.dart';
 
-/// Fluxo de relato: foto, localização atual e descrição opcional.
+/// Fluxo de relato: foto, localização confirmada e descrição opcional.
 ///
 /// "Enviar" guarda o relato na fila (#29), que envia na hora se houver
 /// conexão ou assim que ela voltar.
@@ -27,6 +29,7 @@ class RelatarPage extends ConsumerStatefulWidget {
 
 class _RelatarPageState extends ConsumerState<RelatarPage> {
   Foto? _foto;
+  Posicao? _posicaoConfirmada;
   bool _ocupado = false;
   String? _erroFoto;
   bool _enviando = false;
@@ -39,10 +42,51 @@ class _RelatarPageState extends ConsumerState<RelatarPage> {
     super.dispose();
   }
 
+  // Não usa valores antigos que o Riverpod mantém durante uma falha ou recarga.
+  T? _valorAtual<T>(AsyncValue<T> estado) =>
+      estado.isLoading || estado.hasError ? null : estado.asData?.value;
+
+  Posicao? _posicaoDisponivel() {
+    if (_valorAtual(ref.read(rastreamentoProvider)) != true) return null;
+    return _valorAtual<Posicao?>(ref.read(posicaoProvider));
+  }
+
+  void _limparConfirmacao() {
+    if (_posicaoConfirmada != null) {
+      setState(() => _posicaoConfirmada = null);
+    }
+  }
+
+  void _confirmarLocalizacao(Posicao exibida) {
+    if (_enviando || _posicaoDisponivel() == null) return;
+    // Guarda a posição exibida, não a próxima leitura do GPS.
+    setState(() => _posicaoConfirmada = exibida);
+  }
+
+  void _atualizarLocalizacao() {
+    if (_enviando) return;
+    _limparConfirmacao();
+    if (_valorAtual(ref.read(rastreamentoProvider)) == true) {
+      ref.invalidate(posicaoProvider);
+    }
+  }
+
+  Future<void> _ativarLocalizacao() async {
+    if (_enviando) return;
+    final ativada = await context.push<bool>(Rotas.permissaoLocalizacao);
+    if (mounted && ativada == true) _atualizarLocalizacao();
+  }
+
   Future<void> _enviar() async {
     final foto = _foto;
-    final posicao = ref.read(posicaoProvider).value;
-    if (foto == null || posicao == null || _enviando) return;
+    final posicao = _posicaoConfirmada;
+    if (foto == null ||
+        posicao == null ||
+        _posicaoDisponivel() == null ||
+        _ocupado ||
+        _enviando) {
+      return;
+    }
     setState(() {
       _enviando = true;
       _erroEnvio = null;
@@ -79,7 +123,7 @@ class _RelatarPageState extends ConsumerState<RelatarPage> {
   }
 
   Future<void> _capturar(OrigemFoto origem) async {
-    if (_ocupado) return;
+    if (_ocupado || _enviando) return;
     setState(() {
       _ocupado = true;
       _erroFoto = null;
@@ -101,17 +145,154 @@ class _RelatarPageState extends ConsumerState<RelatarPage> {
   }
 
   void _removerFoto() {
+    if (_enviando) return;
     setState(() {
       _foto = null;
       _erroFoto = null;
     });
   }
 
+  Widget _conteudoLocalizacao(
+    AsyncValue<bool> rastreamento,
+    AsyncValue<Posicao?> estadoPosicao,
+  ) {
+    if (rastreamento.isLoading) {
+      return const Text('Verificando permissão de localização...');
+    }
+    if (rastreamento.hasError) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Text('Não foi possível verificar a localização.'),
+          OutlinedButton(
+            onPressed: _enviando
+                ? null
+                : () => ref.invalidate(rastreamentoProvider),
+            child: const Text('Tentar novamente'),
+          ),
+        ],
+      );
+    }
+    if (_valorAtual(rastreamento) != true) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Text(
+            'Localização desligada',
+            style: TextStyle(fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: 6),
+          const Text(
+            'O relato precisa da sua localização para chegar a quem está perto.',
+          ),
+          const SizedBox(height: 8),
+          OutlinedButton(
+            onPressed: _enviando ? null : _ativarLocalizacao,
+            child: const Text('Ativar localização'),
+          ),
+        ],
+      );
+    }
+    if (estadoPosicao.hasError && !estadoPosicao.isLoading) {
+      final erro = estadoPosicao.error;
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Text(
+            'Não foi possível obter a localização.',
+            style: TextStyle(fontWeight: FontWeight.w700),
+          ),
+          if (erro is Failure) Text(erro.message),
+          const SizedBox(height: 8),
+          OutlinedButton(
+            onPressed: _enviando ? null : _atualizarLocalizacao,
+            child: const Text('Tentar novamente'),
+          ),
+          TextButton(
+            onPressed: _enviando ? null : _ativarLocalizacao,
+            child: const Text('Verificar permissão e GPS'),
+          ),
+        ],
+      );
+    }
+    final atual = _valorAtual(estadoPosicao);
+    if (atual == null) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Text('Buscando localização...'),
+          const SizedBox(height: 6),
+          const Text('Aguarde o GPS obter a posição do celular.'),
+          OutlinedButton(
+            onPressed: _enviando ? null : _atualizarLocalizacao,
+            child: const Text('Tentar novamente'),
+          ),
+        ],
+      );
+    }
+
+    final confirmada = _posicaoConfirmada != null;
+    final exibida = _posicaoConfirmada ?? atual;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Icon(confirmada ? Icons.check_circle_outline : Icons.my_location),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                confirmada ? 'Localização confirmada' : 'Sua localização atual',
+                style: const TextStyle(fontWeight: FontWeight.w700),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Text('Latitude: ${exibida.latitude.toStringAsFixed(6)}'),
+        Text('Longitude: ${exibida.longitude.toStringAsFixed(6)}'),
+        Text('Precisão de cerca de ${exibida.precisaoMetros.round()} m.'),
+        const SizedBox(height: 8),
+        Text(
+          confirmada
+              ? 'O relato usará esta posição, mesmo se você se deslocar.'
+              : 'Confira a posição antes de confirmar.',
+        ),
+        if (!confirmada) ...[
+          const SizedBox(height: 8),
+          FilledButton.icon(
+            onPressed: _enviando ? null : () => _confirmarLocalizacao(exibida),
+            icon: const Icon(Icons.check),
+            label: const Text('Confirmar localização'),
+          ),
+        ],
+        OutlinedButton.icon(
+          onPressed: _enviando ? null : _atualizarLocalizacao,
+          icon: const Icon(Icons.refresh),
+          label: const Text('Atualizar localização'),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final tema = Theme.of(context);
-    final posicao = ref.watch(posicaoProvider).value;
-    final podeEnviar = _foto != null && posicao != null && !_enviando;
+    final rastreamento = ref.watch(rastreamentoProvider);
+    final estadoPosicao = ref.watch(posicaoProvider);
+    ref.listen(rastreamentoProvider, (_, atual) {
+      if (_valorAtual(atual) != true) _limparConfirmacao();
+    });
+    ref.listen(posicaoProvider, (_, atual) {
+      if (_valorAtual(atual) == null) _limparConfirmacao();
+    });
+    final podeEnviar =
+        _foto != null &&
+        _posicaoConfirmada != null &&
+        _valorAtual(rastreamento) == true &&
+        _valorAtual(estadoPosicao) != null &&
+        !_ocupado &&
+        !_enviando;
 
     return Scaffold(
       appBar: AppBar(title: const Text('Estou vendo fumaça')),
@@ -213,7 +394,7 @@ class _RelatarPageState extends ConsumerState<RelatarPage> {
                         ],
                         const SizedBox(height: 12),
                         OutlinedButton.icon(
-                          onPressed: _ocupado
+                          onPressed: _ocupado || _enviando
                               ? null
                               : () => _capturar(OrigemFoto.camera),
                           icon: const Icon(Icons.add_a_photo_outlined),
@@ -222,7 +403,7 @@ class _RelatarPageState extends ConsumerState<RelatarPage> {
                           ),
                         ),
                         OutlinedButton.icon(
-                          onPressed: _ocupado
+                          onPressed: _ocupado || _enviando
                               ? null
                               : () => _capturar(OrigemFoto.galeria),
                           icon: const Icon(Icons.photo_library_outlined),
@@ -230,7 +411,9 @@ class _RelatarPageState extends ConsumerState<RelatarPage> {
                         ),
                         if (_foto != null)
                           TextButton.icon(
-                            onPressed: _ocupado ? null : _removerFoto,
+                            onPressed: _ocupado || _enviando
+                                ? null
+                                : _removerFoto,
                             icon: const Icon(Icons.delete_outline),
                             label: const Text('Remover foto'),
                           ),
@@ -241,40 +424,7 @@ class _RelatarPageState extends ConsumerState<RelatarPage> {
                   _PassoCard(
                     titulo: '2. Localização',
                     icone: Icons.location_on_outlined,
-                    conteudo: posicao == null
-                        ? Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              const Text(
-                                'Localização desligada',
-                                style: TextStyle(fontWeight: FontWeight.w700),
-                              ),
-                              const SizedBox(height: 6),
-                              const Text(
-                                'O relato precisa da sua localização para chegar a quem está perto.',
-                              ),
-                              const SizedBox(height: 8),
-                              OutlinedButton(
-                                onPressed: () =>
-                                    context.push(Rotas.permissaoLocalizacao),
-                                child: const Text('Ativar localização'),
-                              ),
-                            ],
-                          )
-                        : Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const Text(
-                                'Sua localização atual',
-                                style: TextStyle(fontWeight: FontWeight.w700),
-                              ),
-                              const SizedBox(height: 6),
-                              Text(
-                                'Precisão de cerca de '
-                                '${posicao.precisaoMetros.round()} m.',
-                              ),
-                            ],
-                          ),
+                    conteudo: _conteudoLocalizacao(rastreamento, estadoPosicao),
                   ),
                   const SizedBox(height: 12),
                   _PassoCard(
@@ -282,6 +432,7 @@ class _RelatarPageState extends ConsumerState<RelatarPage> {
                     icone: Icons.edit_note_outlined,
                     conteudo: TextField(
                       controller: _descricao,
+                      readOnly: _enviando,
                       maxLines: 3,
                       maxLength: 200,
                       decoration: const InputDecoration(
@@ -305,7 +456,11 @@ class _RelatarPageState extends ConsumerState<RelatarPage> {
                   ),
                   const SizedBox(height: 10),
                   Text(
-                    _foto == null ? 'Adicione uma foto para enviar.' : 'Os dados escondidos na foto, como o modelo do celular, são apagados.',
+                    _foto == null
+                        ? 'Adicione uma foto para enviar.'
+                        : !podeEnviar && !_enviando && !_ocupado
+                        ? 'Confirme a localização para enviar.'
+                        : 'Os dados escondidos na foto, como o modelo do celular, são apagados.',
                     textAlign: TextAlign.center,
                     style: const TextStyle(color: AppColors.cinza),
                   ),

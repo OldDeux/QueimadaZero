@@ -9,8 +9,9 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../alertas/presentation/providers/alertas_providers.dart';
 import '../../../localizacao/domain/entities/posicao.dart';
 import '../../../localizacao/presentation/providers/localizacao_providers.dart';
+import '../../../usuario/presentation/providers/usuario_providers.dart';
 
-/// Configurações de localização, alertas e privacidade.
+/// Configurações do nome (#9), da localização, dos alertas e da privacidade.
 ///
 /// O aviso com o app fechado entra com a issue #22, e o mapa offline com a
 /// #19.
@@ -24,6 +25,9 @@ class ConfiguracoesPage extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: const [
+          _Secao('Você'),
+          _CartaoUsuario(),
+          SizedBox(height: 24),
           _Secao('Localização'),
           _CartaoLocalizacao(),
           SizedBox(height: 24),
@@ -61,6 +65,43 @@ class _Secao extends StatelessWidget {
             letterSpacing: 0.8,
             color: AppColors.cinza,
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Nome de quem está usando o app e o botão de sair.
+class _CartaoUsuario extends ConsumerWidget {
+  const _CartaoUsuario();
+
+  Future<void> _sair(BuildContext context, WidgetRef ref) async {
+    // Ao sair, o roteador abre a tela de entrada sozinho.
+    final resultado = await ref.read(usuarioProvider.notifier).sair();
+    if (resultado case Failed(:final failure) when context.mounted) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(failure.message)));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final nome = ref.watch(usuarioProvider).value?.nome ?? '';
+
+    return Card(
+      margin: EdgeInsets.zero,
+      child: ListTile(
+        contentPadding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
+        horizontalTitleGap: 12,
+        leading: const _Icone(Icons.person_outline),
+        title: Text(
+          nome,
+          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+        ),
+        subtitle: const Text('Salvo só neste celular'),
+        trailing: TextButton(
+          onPressed: () => _sair(context, ref),
+          child: const Text('Sair'),
         ),
       ),
     );

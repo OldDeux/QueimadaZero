@@ -4,6 +4,30 @@ Registro das alterações realizadas no projeto **QueimadaZero**.
 
 O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [0.29.0] - 2026-12-03
+
+Envio anônimo do relato ao Firebase (#26).
+
+### Adicionado
+
+* Envio dos relatos da fila ao Firestore, com sessão anônima do Firebase Auth. Cada relato cria `denuncias/{hash}` e `ocorrencias/{hash}` no mesmo lote, no formato das regras da #8: foto, GPS, descrição e horário, sem o UID nem o nome de quem relatou.
+* Hash de segurança: o id dos documentos é o SHA-256 da foto. As regras conferem o hash com os bytes da foto e recusam o mesmo relato duas vezes.
+* Se as regras recusarem porque o relato já está no servidor, o app conta como enviado e tira da fila. Sem internet ou com demora acima de 20 segundos, o relato continua na fila.
+* `docs/envio-anonimo.md`, com os campos enviados, o anonimato, o hash e os erros.
+* Testes dos documentos (campos, hash, tipos e descrição), dos erros do envio e da fila enviando pelo Firebase.
+* Pacotes `firebase_auth` e `cloud_firestore`.
+
+### Alterado
+
+* O cache offline do Firestore fica desligado, porque os relatos sem internet já esperam na fila do app (#29).
+* "Meus relatos" deixa de avisar que o envio está em desenvolvimento.
+
+### Observações
+
+* A foto vai em bytes no Firestore, e não no Storage, por causa do plano Spark (decisão da #8).
+
+---
+
 ## [0.28.0] - 2026-12-03
 
 Qualidade do ar com atualização a cada 5 minutos e a aba completa (#17).

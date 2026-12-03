@@ -27,12 +27,11 @@ O id do documento no Firestore é o hash da foto. Mesmo que o app feche entre o 
 ## Limites
 
 * **Até 6 relatos na fila.** Cada foto tem até 500 KB, e o armazenamento do navegador guarda só uns 5 MB. Com a fila cheia, o app avisa para a pessoa se conectar antes de relatar de novo, em vez de perder o relato. O banco local da #18 pode aumentar esse limite.
-* **Sem servidor ainda.** O envio real é o do Firestore (#26). Até lá, o `envioRelatosRepositoryProvider` devolve `null`: os relatos ficam guardados e "Meus relatos" avisa que o envio ao servidor ainda está em desenvolvimento.
+* **Envio ao servidor.** A fila envia pelo Firestore, de forma anônima (#26, [`envio-anonimo.md`](envio-anonimo.md)).
 * **Modo de demonstração.** Com `--dart-define=FOCOS_DEMONSTRACAO=true`, o `EnvioDemonstracaoRepository` finge o envio. Dá para ver a fila segurar o relato com a rede desligada e soltar quando ela volta.
 
 ## Para as outras issues
 
-* **#26 (envio ao Firebase):** implemente o `EnvioRelatosRepository` com o Firestore, usando o `relato.id.valor` como id do documento, e devolva-o no `envioRelatosRepositoryProvider`. Sem conexão, devolva `NetworkFailure`.
 * **#12 (relato):** a tela usa a localização atual (#20) e exige a confirmação do local antes de guardar o relato na fila. A autorização do GPS continua sob controle da pessoa.
 * **#14 (Meus relatos):** os relatos enviados ainda não aparecem na lista. O registro de envios (#28) guarda só o id e a hora; mostrar a foto e o status depois do envio pede guardar mais dados.
 

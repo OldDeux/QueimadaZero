@@ -48,9 +48,9 @@ void main() {
     expect(find.text('Esperando envio'), findsOneWidget);
     expect(find.textContaining('Fumaça na encosta'), findsOneWidget);
     expect(find.text('Nenhum relato cadastrado'), findsNothing);
-    // Sem o Firestore (#26), avisa que o envio ainda não existe.
+    // Com o envio ao Firestore (#26), explica que saem sozinhos.
     expect(
-      find.textContaining('ainda está em desenvolvimento'),
+      find.text('Saem sozinhos quando a internet voltar.'),
       findsOneWidget,
     );
   });

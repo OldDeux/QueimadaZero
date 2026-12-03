@@ -201,7 +201,7 @@ O build Android inclui o SDK nativo do Firebase Cloud Messaging (FCM) pelo Gradl
 
 O projeto usa o plano Spark. As regras do Firestore permitem criar denúncias com uma sessão anônima e validam o formato do hash. Quando há foto, as regras também verificam se o hash é o SHA-256 dos bytes enviados. O documento guarda os dados da denúncia sem o UID, com uma foto opcional de até 500 KiB em bytes. A foto fica fora dos índices.
 
-A integração da #26 deve criar `denuncias/{hash}` e `ocorrencias/{hash}` no mesmo lote, usando o hash como ID dos dois documentos. A coleção `ocorrencias` contém só `hash`, `localizacao` e `registradaEm` e permite leitura a sessões autenticadas, inclusive anônimas. A coleção `denuncias` permite apenas criação pelo app e guarda também `recebidaEm` com o timestamp do servidor. A descrição, quando informada, pode ter até 200 caracteres. O horário do relato pode ser anterior ao recebimento, como nos envios da fila offline.
+O envio da #26 ([`docs/envio-anonimo.md`](docs/envio-anonimo.md)) cria `denuncias/{hash}` e `ocorrencias/{hash}` no mesmo lote, usando o hash como ID dos dois documentos. A coleção `ocorrencias` contém só `hash`, `localizacao` e `registradaEm` e permite leitura a sessões autenticadas, inclusive anônimas. A coleção `denuncias` permite apenas criação pelo app e guarda também `recebidaEm` com o timestamp do servidor. A descrição, quando informada, pode ter até 200 caracteres. O horário do relato pode ser anterior ao recebimento, como nos envios da fila offline.
 
 Para testar as regras, use o Firebase CLI, o Java e o Node.js na máquina local. Na raiz do repositório:
 

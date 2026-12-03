@@ -8,7 +8,7 @@ import '../../domain/entities/relato_pendente.dart';
 import '../providers/fila_relatos_providers.dart';
 
 /// Histórico dos relatos. Por enquanto mostra os relatos que esperam envio
-/// na fila (#29); os enviados entram com o Firestore (#26).
+/// na fila (#29). Eles saem para o Firestore (#26) quando há internet.
 class MeusRelatosPage extends ConsumerWidget {
   const MeusRelatosPage({super.key});
 

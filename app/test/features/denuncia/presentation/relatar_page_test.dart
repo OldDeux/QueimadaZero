@@ -14,7 +14,9 @@ import 'package:queimada_zero/features/denuncia/data/datasources/camera_datasour
 import 'package:queimada_zero/features/denuncia/domain/entities/foto.dart';
 import 'package:queimada_zero/features/denuncia/domain/entities/origem_foto.dart';
 import 'package:queimada_zero/features/denuncia/domain/repositories/foto_repository.dart';
+import 'package:queimada_zero/features/denuncia/domain/entities/identificador_relato.dart';
 import 'package:queimada_zero/features/denuncia/presentation/pages/relatar_page.dart';
+import 'package:queimada_zero/features/denuncia/presentation/pages/relato_enviado_page.dart';
 import 'package:queimada_zero/features/denuncia/presentation/providers/denuncia_providers.dart';
 import 'package:queimada_zero/features/denuncia/presentation/providers/fila_relatos_providers.dart';
 import 'package:queimada_zero/features/localizacao/domain/entities/posicao.dart';
@@ -62,6 +64,13 @@ Future<void> _abrir(
       GoRoute(
         path: Rotas.relatos,
         builder: (_, _) => const Scaffold(body: Text('Tela de relatos')),
+      ),
+      GoRoute(
+        path: Rotas.relatoEnviado,
+        builder: (_, state) => RelatoEnviadoPage(
+          id: IdentificadorRelato(state.uri.queryParameters['id']!),
+          relatadoEm: DateTime.parse(state.uri.queryParameters['em']!),
+        ),
       ),
     ],
   );
@@ -295,9 +304,11 @@ void main() {
       expect(fila.fila.single.descricao, 'Fumaça na encosta');
       expect(fila.fila.single.latitude, posicaoDeTeste.latitude);
       expect(fila.fila.single.longitude, posicaoDeTeste.longitude);
-      expect(find.text('Tela de relatos'), findsOneWidget);
+      // Abre a confirmação (#81). Sem conexão, o relato fica guardado.
+      expect(find.text('Obrigado por avisar!'), findsOneWidget);
+      expect(find.text('RELATO GUARDADO'), findsOneWidget);
       expect(
-        find.text('Relato salvo. Ele será enviado assim que houver internet.'),
+        find.text(fila.fila.single.id.protocolo(DateTime.now())),
         findsOneWidget,
       );
     });

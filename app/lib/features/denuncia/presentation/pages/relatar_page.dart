@@ -11,6 +11,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../localizacao/domain/entities/posicao.dart';
 import '../../../localizacao/presentation/providers/localizacao_providers.dart';
 import '../../domain/entities/foto.dart';
+import '../../domain/entities/identificador_relato.dart';
 import '../../domain/entities/origem_foto.dart';
 import '../../domain/usecases/fila_relatos.dart';
 import '../providers/denuncia_providers.dart';
@@ -101,7 +102,7 @@ class _RelatarPageState extends ConsumerState<RelatarPage> {
       ),
     );
     if (!mounted) return;
-    final String aviso;
+    final String? aviso;
     switch (resultado) {
       case Failed(:final failure):
         setState(() {
@@ -114,10 +115,21 @@ class _RelatarPageState extends ConsumerState<RelatarPage> {
       case Success(value: ResultadoEnfileirar.jaNaFila):
         aviso = 'Este relato já está na fila de envio.';
       case Success(value: ResultadoEnfileirar.naFila):
-        aviso = 'Relato salvo. Ele será enviado assim que houver internet.';
+        // Relato novo: a tela de confirmação (#81) acompanha o envio.
+        aviso = null;
     }
     ref.invalidate(filaRelatosProvider);
     unawaited(ref.read(enviadorFilaProvider.notifier).enviarAgora());
+    if (aviso == null) {
+      // Substitui o formulário: o voltar da confirmação cai no mapa.
+      context.pushReplacement(
+        Rotas.relatoEnviadoDe(
+          IdentificadorRelato.daFoto(foto).valor,
+          DateTime.now(),
+        ),
+      );
+      return;
+    }
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(aviso)));
     context.go(Rotas.relatos);
   }

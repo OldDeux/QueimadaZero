@@ -6,7 +6,9 @@ import '../../features/alertas/presentation/pages/alerta_proximidade_page.dart';
 import '../../features/alertas/presentation/pages/alertas_page.dart';
 import '../../features/configuracoes/presentation/pages/configuracoes_page.dart';
 import '../../features/denuncia/presentation/pages/meus_relatos_page.dart';
+import '../../features/denuncia/domain/entities/identificador_relato.dart';
 import '../../features/denuncia/presentation/pages/relatar_page.dart';
+import '../../features/denuncia/presentation/pages/relato_enviado_page.dart';
 import '../../features/dicas/presentation/pages/dicas_page.dart';
 import '../../features/focos/presentation/pages/mapa_page.dart';
 import '../../features/localizacao/presentation/pages/permissao_localizacao_page.dart';
@@ -84,6 +86,24 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: Rotas.relatar,
         builder: (context, state) => const RelatarPage(),
+      ),
+      GoRoute(
+        path: Rotas.relatoEnviado,
+        // Sem o id ou a hora (link quebrado), mostra "Meus relatos".
+        redirect: (context, state) {
+          final parametros = state.uri.queryParameters;
+          final valido =
+              (parametros['id'] ?? '').length >= 6 &&
+              DateTime.tryParse(parametros['em'] ?? '') != null;
+          return valido ? null : Rotas.relatos;
+        },
+        builder: (context, state) {
+          final parametros = state.uri.queryParameters;
+          return RelatoEnviadoPage(
+            id: IdentificadorRelato(parametros['id']!),
+            relatadoEm: DateTime.parse(parametros['em']!).toLocal(),
+          );
+        },
       ),
       GoRoute(
         path: Rotas.alertas,

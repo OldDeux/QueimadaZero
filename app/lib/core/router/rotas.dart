@@ -11,6 +11,14 @@ abstract final class Rotas {
 
   // Telas que abrem por cima do menu, com botão de voltar.
   static const relatar = '/relatar';
+
+  /// Confirmação depois de enviar o relato (#81). Use [relatoEnviadoDe] para
+  /// montar o caminho.
+  static const relatoEnviado = '/relato-enviado';
+  static String relatoEnviadoDe(String id, DateTime relatadoEm) => Uri(
+    path: relatoEnviado,
+    queryParameters: {'id': id, 'em': relatadoEm.toUtc().toIso8601String()},
+  ).toString();
   static const alertas = '/alertas';
   static const configuracoes = '/configuracoes';
   static const permissaoLocalizacao = '/permissao-localizacao';

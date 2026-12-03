@@ -26,6 +26,13 @@ final class IdentificadorRelato {
   /// Firestore (#26), para o servidor também recusar a segunda gravação.
   final String valor;
 
+  /// Protocolo curto para mostrar à pessoa, como "#QZ-2026-A1B2C3" (#81).
+  ///
+  /// Sai do próprio hash, então é o mesmo em qualquer tela e em qualquer
+  /// celular, sem precisar de um número guardado no servidor.
+  String protocolo(DateTime relatadoEm) =>
+      '#QZ-${relatadoEm.year}-${valor.substring(0, 6).toUpperCase()}';
+
   @override
   bool operator ==(Object other) =>
       other is IdentificadorRelato && other.valor == valor;

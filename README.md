@@ -79,8 +79,8 @@ A evolução do aplicativo é acompanhada nas [issues](https://github.com/OldDeu
 
 - `OldDeux`: elaboração dos diagramas UML e da documentação dos modelos de domínio da Unidade II.
 - `lauralimab`: tela de dicas respiratórias (#13, PR #43 incorporado à `main`).
-- `lauralimab`: primeira etapa visual de Alertas e Meus relatos (#14, PR #44 em revisão; integração real pendente).
-- `lauralimab`: atualização da documentação da Unidade II (#31, nesta branch).
+- `lauralimab`: interfaces de Alertas e Meus relatos (#14, PR #44 incorporado) e integração da tela de alertas ao histórico local na `main` (PR #73).
+- `lauralimab`: atualização da documentação da Unidade II (#31, PR #45 incorporado).
 - `OldDeux`: elaboração da modelagem do Firestore e do mapeamento das entidades Dart para a Unidade II.
 
 Esses registros complementam as responsabilidades das atividades anteriores, apresentadas acima.
@@ -98,13 +98,15 @@ Os principais arquivos de documentação são:
 * `docs/personas.md` — personas do projeto;
 * `docs/requisitos.md` — funcionalidades, requisitos funcionais, requisitos não funcionais, CRUD e priorização;
 * [`docs/escopo.md`](docs/escopo.md) — objetivos, limites, estado das entregas e critérios de aceitação da Unidade II;
+* [`docs/eap.md`](docs/eap.md) — estrutura hierárquica e dicionário dos pacotes de trabalho das Unidades I e II;
+* [`docs/sprints.md`](docs/sprints.md) — planejamento, incrementos reconstruídos pelo histórico e dependências para a entrega;
 * `docs/apresentacaoRequisitos.pdf` — apresentação dos principais requisitos e funcionalidades;
 * `docs/prototipoBaixaFidelidade.pdf` — protótipo de baixa fidelidade;
 * `docs/prototipoAltaFidelidade.pdf` — protótipo de alta fidelidade;
 * `docs/justificativas.md` — justificativas das decisões de UI/UX;
 * `docs/arquitetura.md` — Clean Architecture do app e como criar uma funcionalidade;
 * [`docs/diagrama-de-classes.md`](docs/diagrama-de-classes.md) — modelos de domínio e seus relacionamentos em UML;
-* `docs/navegacao.md` — fluxo de navegação, rotas e tema do app;
+* [`docs/navegacao.md`](docs/navegacao.md) — telas, rotas, fluxos reais e roteiro de demonstração;
 * `docs/localizacao.md` — como o app usa o GPS e respeita a escolha de desligar a localização;
 * `docs/alertas.md` — alerta de proximidade: raio, regra contra repetição, som e vibração;
 * `docs/focos.md` — focos do INPE: de onde vêm, regras, falhas e cache;
@@ -206,7 +208,7 @@ O build Android inclui o SDK nativo do Firebase Cloud Messaging (FCM) pelo Gradl
 
 O projeto usa o plano Spark. As regras do Firestore permitem criar denúncias com uma sessão anônima e validam o formato do hash. Quando há foto, as regras também verificam se o hash é o SHA-256 dos bytes enviados. O documento guarda os dados da denúncia sem o UID, com uma foto opcional de até 500 KiB em bytes. A foto fica fora dos índices.
 
-A integração da #26 deve criar `denuncias/{hash}` e `ocorrencias/{hash}` no mesmo lote, usando o hash como ID dos dois documentos. A coleção `ocorrencias` contém só `hash`, `localizacao` e `registradaEm` e permite leitura a sessões autenticadas, inclusive anônimas. A coleção `denuncias` permite apenas criação pelo app e guarda também `recebidaEm` com o timestamp do servidor. A descrição, quando informada, pode ter até 200 caracteres. O horário do relato pode ser anterior ao recebimento, como nos envios da fila offline.
+Na `main` remota, o [PR #75](https://github.com/OldDeux/QueimadaZero/pull/75) implementa o envio e cria `denuncias/{hash}` e `ocorrencias/{hash}` no mesmo lote, usando o hash como ID dos dois documentos. A coleção `ocorrencias` contém só `hash`, `localizacao` e `registradaEm` e permite leitura a sessões autenticadas, inclusive anônimas. A coleção `denuncias` permite apenas criação pelo app e guarda também `recebidaEm` com o timestamp do servidor. A descrição, quando informada, pode ter até 200 caracteres. O horário do relato pode ser anterior ao recebimento, como nos envios da fila offline.
 
 Para testar as regras, use o Firebase CLI, o Java e o Node.js na máquina local. Na raiz do repositório:
 

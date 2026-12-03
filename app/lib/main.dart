@@ -1,10 +1,12 @@
 import 'package:dio_cache_interceptor/dio_cache_interceptor.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'app.dart';
 import 'features/focos/data/datasources/mapa_salvo.dart';
 import 'features/focos/presentation/widgets/focos_mapa.dart';
+import 'firebase_options.dart';
 
 /// Desliga a nova tentativa automática do Riverpod.
 ///
@@ -16,6 +18,9 @@ Duration? semNovaTentativa(int tentativa, Object erro) => null;
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+
   // Se não der para abrir o mapa salvo (#19), o mapa só funciona com
   // internet, mas o app abre do mesmo jeito.
   final mapaSalvo = await abrirMapaSalvo().then<CacheStore?>(

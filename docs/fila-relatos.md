@@ -4,7 +4,7 @@ Quem vê fumaça pode estar sem sinal. Por isso, o relato é guardado no celular
 
 ## Como funciona
 
-1. **Ao tocar em "Enviar relato"**, o `EnfileirarRelato` guarda na fila a foto já tratada ([`foto-relato.md`](foto-relato.md)), a posição, a descrição e a hora.
+1. **Ao tocar em "Enviar relato"**, o `EnfileirarRelato` guarda na fila a foto já tratada ([`foto-relato.md`](foto-relato.md)), a posição confirmada na tela, a descrição e a hora.
    * Todo relato passa pela fila, com ou sem internet. Assim existe um só caminho de envio, e nenhum relato se perde se o app fechar no meio.
    * A mesma foto não entra duas vezes na fila. Se ela já foi enviada antes (#28), o app avisa e não guarda de novo.
 2. **O `EnviadorFila` tenta enviar:**
@@ -21,7 +21,7 @@ O id do documento no Firestore é o hash da foto. Mesmo que o app feche entre o 
 
 ## Onde aparece
 
-* **Tela "Estou vendo fumaça":** a localização atual, a descrição e o botão "Enviar relato". O botão só fica ativo com foto e localização. Depois do toque, o app vai para "Meus relatos" com o aviso "Relato salvo. Ele será enviado assim que houver internet.".
+* **Tela "Estou vendo fumaça":** a localização atual com coordenadas e precisão, a descrição e o botão "Enviar relato". O botão só fica ativo com foto e localização confirmada. A posição confirmada fica fixa mesmo se o GPS atualizar; se a localização for desligada, falhar ou a pessoa pedir uma atualização, é preciso confirmar novamente. Depois do toque, o app vai para "Meus relatos" com o aviso "Relato salvo. Ele será enviado assim que houver internet.".
 * **Meus relatos:** a seção "Esperando envio" lista os relatos da fila com o status "Na fila", a hora, a descrição e as tentativas que falharam.
 
 ## Limites
@@ -33,7 +33,7 @@ O id do documento no Firestore é o hash da foto. Mesmo que o app feche entre o 
 ## Para as outras issues
 
 * **#26 (envio ao Firebase):** implemente o `EnvioRelatosRepository` com o Firestore, usando o `relato.id.valor` como id do documento, e devolva-o no `envioRelatosRepositoryProvider`. Sem conexão, devolva `NetworkFailure`.
-* **#12 (relato):** a tela já usa a localização atual (#20). Falta a confirmação do local na tela, se o grupo quiser.
+* **#12 (relato):** a tela usa a localização atual (#20) e exige a confirmação do local antes de guardar o relato na fila. A autorização do GPS continua sob controle da pessoa.
 * **#14 (Meus relatos):** os relatos enviados ainda não aparecem na lista. O registro de envios (#28) guarda só o id e a hora; mostrar a foto e o status depois do envio pede guardar mais dados.
 
 ## Testes

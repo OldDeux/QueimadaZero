@@ -97,6 +97,7 @@ Os principais arquivos de documentação são:
 * `docs/benchmark.md` — análise de soluções semelhantes ao QueimadaZero;
 * `docs/personas.md` — personas do projeto;
 * `docs/requisitos.md` — funcionalidades, requisitos funcionais, requisitos não funcionais, CRUD e priorização;
+* [`docs/escopo.md`](docs/escopo.md) — objetivos, limites, estado das entregas e critérios de aceitação da Unidade II;
 * `docs/apresentacaoRequisitos.pdf` — apresentação dos principais requisitos e funcionalidades;
 * `docs/prototipoBaixaFidelidade.pdf` — protótipo de baixa fidelidade;
 * `docs/prototipoAltaFidelidade.pdf` — protótipo de alta fidelidade;

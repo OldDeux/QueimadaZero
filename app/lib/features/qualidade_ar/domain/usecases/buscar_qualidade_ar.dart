@@ -13,4 +13,26 @@ class BuscarQualidadeAr implements UseCase<QualidadeAr, Posicao> {
   @override
   Future<Result<QualidadeAr>> call(Posicao posicao) =>
       _repository.buscarAtual(posicao);
+
+  /// Emite o dado local antes de esperar a rede, e depois a atualização.
+  Stream<Result<QualidadeAr>> acompanhar(Posicao posicao) async* {
+    final repositorio = _repository;
+    if (repositorio is QualidadeArCacheRepository) {
+      final salvo = await (repositorio as QualidadeArCacheRepository).lerCache(
+        posicao,
+      );
+      if (salvo != null) {
+        yield Success(
+          QualidadeAr(
+            indice: salvo.indice,
+            pm25: salvo.pm25,
+            atualizadoEm: salvo.atualizadoEm,
+            doCache: true,
+            atualizando: true,
+          ),
+        );
+      }
+    }
+    yield await call(posicao);
+  }
 }

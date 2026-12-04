@@ -65,6 +65,7 @@ class QualidadeAr {
     required this.pm25,
     required this.atualizadoEm,
     this.doCache = false,
+    this.atualizando = false,
   });
 
   /// Índice US AQI, de 0 a 500.
@@ -76,8 +77,11 @@ class QualidadeAr {
   /// Hora da medição, em UTC.
   final DateTime atualizadoEm;
 
-  /// `true` quando a API falhou e este é o último dado salvo no celular.
+  /// `true` quando os dados vieram do armazenamento local.
   final bool doCache;
+
+  /// Dado salvo exibido enquanto a nova consulta está em andamento (#18).
+  final bool atualizando;
 
   NivelQualidadeAr get nivel => NivelQualidadeAr.doIndice(indice);
 }

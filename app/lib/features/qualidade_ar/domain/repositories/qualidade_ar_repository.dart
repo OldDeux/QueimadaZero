@@ -10,3 +10,8 @@ abstract interface class QualidadeArRepository {
   /// [QualidadeAr.doCache] ligado. Sem nada salvo, devolve a falha.
   Future<Result<QualidadeAr>> buscarAtual(Posicao posicao);
 }
+
+/// Leitura local opcional, sem chamar a Open-Meteo (#18).
+abstract interface class QualidadeArCacheRepository {
+  Future<QualidadeAr?> lerCache(Posicao posicao);
+}

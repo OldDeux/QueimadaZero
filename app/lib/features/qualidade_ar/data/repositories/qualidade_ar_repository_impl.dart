@@ -10,7 +10,8 @@ import '../datasources/qualidade_ar_remote_datasource.dart';
 
 /// [QualidadeArRepository] com a Open-Meteo e o último dado salvo como
 /// reserva, como no repositório dos focos.
-class QualidadeArRepositoryImpl implements QualidadeArRepository {
+class QualidadeArRepositoryImpl
+    implements QualidadeArRepository, QualidadeArCacheRepository {
   const QualidadeArRepositoryImpl(this._remoto, this._local);
 
   final QualidadeArRemoteDataSource _remoto;
@@ -50,9 +51,14 @@ class QualidadeArRepositoryImpl implements QualidadeArRepository {
     }
   }
 
-  /// Usa o último dado salvo se ele foi medido perto da [posicao]. Senão,
-  /// devolve a [falha] da API.
   Future<Result<QualidadeAr>> _doCache(Posicao posicao, Failure falha) async {
+    final salvo = await lerCache(posicao);
+    return salvo == null ? Failed(falha) : Success(salvo);
+  }
+
+  /// Lê o dado da região antes de qualquer consulta à rede (#18).
+  @override
+  Future<QualidadeAr?> lerCache(Posicao posicao) async {
     try {
       final salva = await _local.lerUltima();
       if (salva == null ||
@@ -63,19 +69,17 @@ class QualidadeArRepositoryImpl implements QualidadeArRepository {
                 posicao.longitude,
               ) >
               raioDoCacheKm) {
-        return Failed(falha);
+        return null;
       }
       final qualidade = salva.qualidade;
-      return Success(
-        QualidadeAr(
-          indice: qualidade.indice,
-          pm25: qualidade.pm25,
-          atualizadoEm: qualidade.atualizadoEm,
-          doCache: true,
-        ),
+      return QualidadeAr(
+        indice: qualidade.indice,
+        pm25: qualidade.pm25,
+        atualizadoEm: qualidade.atualizadoEm,
+        doCache: true,
       );
     } on CacheException {
-      return Failed(falha);
+      return null;
     }
   }
 }

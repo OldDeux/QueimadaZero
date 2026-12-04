@@ -84,15 +84,17 @@ const intervaloAtualizacao = Duration(minutes: 10);
 ///
 /// Em caso de falha sem cache, a tela recebe `AsyncError` com a
 /// [Failure](../../../../core/error/failures.dart).
-final focosAtivosProvider = FutureProvider<FocosAtivos?>((ref) async {
+final focosAtivosProvider = StreamProvider<FocosAtivos?>((ref) {
   final area = ref.watch(areaBuscaProvider);
-  if (area == null) return null;
+  if (area == null) return Stream.value(null);
 
   final timer = Timer(intervaloAtualizacao, ref.invalidateSelf);
   ref.onDispose(timer.cancel);
 
-  final resultado = await ref.watch(listarFocosAtivosProvider)(area);
-  return resultado.getOrThrow();
+  return ref
+      .watch(listarFocosAtivosProvider)
+      .acompanhar(area)
+      .map((resultado) => resultado.getOrThrow());
 });
 
 // Fumaça estimada pelo vento (#25).

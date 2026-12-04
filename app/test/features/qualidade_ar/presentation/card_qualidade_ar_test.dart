@@ -42,6 +42,15 @@ class _RepositorioFalso implements QualidadeArRepository {
   }
 }
 
+class _RepositorioComCache extends _RepositorioFalso
+    implements QualidadeArCacheRepository {
+  _RepositorioComCache(super.respostas);
+
+  @override
+  Future<QualidadeAr?> lerCache(Posicao posicao) async =>
+      QualidadeAr(indice: 120, pm25: 44, atualizadoEm: _medicao, doCache: true);
+}
+
 /// Abre o card. Com [gps], a localização está ligada (#20).
 Future<void> _abrir(
   WidgetTester tester,
@@ -67,6 +76,25 @@ Future<void> _abrir(
 }
 
 void main() {
+  testWidgets('mostra o cache enquanto aguarda a rede (#18)', (tester) async {
+    final resposta = Completer<Result<QualidadeAr>>();
+    await _abrir(tester, _RepositorioComCache([resposta.future]));
+    await tester.pump();
+    await tester.pump();
+
+    expect(find.text('120'), findsOneWidget);
+    expect(
+      find.textContaining('Atualizando. Mostrando o dado das'),
+      findsOneWidget,
+    );
+    expect(resposta.isCompleted, isFalse);
+
+    resposta.complete(Success(_moderada));
+    await tester.pumpAndSettle();
+    expect(find.text('78'), findsOneWidget);
+    expect(find.text('120'), findsNothing);
+  });
+
   testWidgets('mostra o carregamento e depois o índice com o horário', (
     tester,
   ) async {

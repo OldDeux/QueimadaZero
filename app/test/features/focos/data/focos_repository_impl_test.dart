@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:queimada_zero/core/error/exceptions.dart';
 import 'package:queimada_zero/core/error/failures.dart';
@@ -5,8 +7,10 @@ import 'package:queimada_zero/core/result.dart';
 import 'package:queimada_zero/features/focos/data/datasources/focos_local_datasource.dart';
 import 'package:queimada_zero/features/focos/data/repositories/focos_repository_impl.dart';
 import 'package:queimada_zero/features/focos/domain/entities/area_busca.dart';
+import 'package:queimada_zero/features/focos/domain/entities/foco.dart';
 import 'package:queimada_zero/features/focos/domain/entities/focos_ativos.dart';
 import 'package:queimada_zero/features/focos/domain/entities/vento.dart';
+import 'package:queimada_zero/features/focos/domain/usecases/listar_focos_ativos.dart';
 
 import '../fakes.dart';
 
@@ -19,11 +23,68 @@ FocosRepositoryImpl _repositorio() =>
 FocosAtivos _valor(Result<FocosAtivos> resultado) =>
     (resultado as Success<FocosAtivos>).value;
 
+class _RemotoPendente extends RemotoFake {
+  final resposta = Completer<List<Foco>>();
+
+  @override
+  Future<List<Foco>> buscarFocos(AreaBusca area) => resposta.future;
+}
+
 void main() {
   setUp(() {
     _remoto = RemotoFake();
     _local = LocalFake();
   });
+
+  test('offline-first mostra focos salvos antes de terminar a rede', () async {
+    final remoto = _RemotoPendente();
+    _local.salva = FocosSalvos(
+      area: areaDeTeste,
+      focos: FocosAtivos(
+        focos: [focoDeTeste(id: 'salvo')],
+        atualizadoEm: agoraDeTeste.subtract(const Duration(hours: 1)),
+      ),
+    );
+    final repo = FocosRepositoryImpl(remoto, _local, agora: () => agoraDeTeste);
+    final dados = StreamIterator(
+      ListarFocosAtivos(repo).acompanhar(areaDeTeste),
+    );
+    addTearDown(dados.cancel);
+
+    expect(await dados.moveNext(), isTrue);
+    final salvo = dados.current.getOrThrow();
+    expect(salvo.focos.single.id, 'salvo');
+    expect(salvo.doCache, isTrue);
+    expect(salvo.atualizando, isTrue);
+    expect(remoto.resposta.isCompleted, isFalse);
+
+    final proximo = dados.moveNext();
+    remoto.resposta.complete([focoDeTeste(id: 'novo')]);
+    expect(await proximo, isTrue);
+    final novo = dados.current.getOrThrow();
+    expect(novo.focos.single.id, 'novo');
+    expect(novo.atualizando, isFalse);
+    expect(novo.doCache, isFalse);
+    expect(_local.salva!.focos.focos.single.id, 'novo');
+    expect(await dados.moveNext(), isFalse);
+  });
+
+  test(
+    'offline-first ignora cache distante e conserva a falha da rede',
+    () async {
+      _local.salva = FocosSalvos(
+        area: areaDeTeste,
+        focos: FocosAtivos(focos: [focoDeTeste()], atualizadoEm: agoraDeTeste),
+      );
+      _remoto.erro = const NetworkException();
+      const distante = AreaBusca(latitude: -12.25, longitude: -38.95);
+      final dados = await ListarFocosAtivos(_repositorio())
+          .acompanhar(distante)
+          .toList();
+      expect(dados, hasLength(1));
+      expect(dados.single, isA<Failed<FocosAtivos>>());
+    },
+  );
 
   test('fica só com os focos ativos dentro do raio', () async {
     _remoto.focos = [

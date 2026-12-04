@@ -38,6 +38,28 @@ class ListarFocosAtivos implements UseCase<FocosAtivos, AreaBusca> {
     };
   }
 
+  /// Emite o dado local primeiro e depois o resultado da atualização (#18).
+  /// Mantém o agrupamento utilizado na consulta normal.
+  Stream<Result<FocosAtivos>> acompanhar(AreaBusca area) async* {
+    final repositorio = _repository;
+    if (repositorio is FocosCacheRepository) {
+      final salvo = await (repositorio as FocosCacheRepository).lerCache(area);
+      if (salvo != null) {
+        yield Success(
+          FocosAtivos(
+            focos: agrupar(salvo.focos)
+              ..sort((a, b) => b.detectadoEm.compareTo(a.detectadoEm)),
+            atualizadoEm: salvo.atualizadoEm,
+            doCache: true,
+            atualizando: true,
+            vento: salvo.vento,
+          ),
+        );
+      }
+    }
+    yield await call(area);
+  }
+
   /// Junta as detecções próximas, da mais antiga à mais nova.
   ///
   /// O foco agrupado fica com o id e a posição da primeira detecção, para o

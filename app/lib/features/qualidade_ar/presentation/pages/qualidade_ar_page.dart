@@ -243,7 +243,9 @@ class _CardIndice extends StatelessWidget {
                   const SizedBox(width: 4),
                   Flexible(
                     child: Text(
-                      falhaAoAtualizar is NetworkFailure
+                      qualidade.atualizando
+                          ? 'Atualizando. Mostrando o dado das $hora.'
+                          : falhaAoAtualizar is NetworkFailure
                           ? 'Sem conexão. Mostrando o dado das $hora.'
                           : 'Não deu para atualizar. Mostrando o dado das $hora.',
                       style: textos.bodySmall?.copyWith(color: AppColors.cinza),

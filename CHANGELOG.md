@@ -494,6 +494,8 @@ Compilação Web e APK de debug com Docker (#35).
 
 * Revisão final das justificativas, requisitos, arquitetura e documentação técnica da Unidade II conforme a implementação e as pendências verificadas ([#67](https://github.com/OldDeux/QueimadaZero/issues/67)). A numeração existente foi conferida após a integração e preservada por estar sem duplicatas.
 
+* Troca do `applicationId` e do `namespace` do Android para `br.com.queimadazero.app` (#68).
+
 Atualização da documentação da Unidade II (#31).
 
 * `docs/requisitos.md`: situação das funcionalidades em relação às issues e aos PRs atuais.

@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_map_heatmap/flutter_map_heatmap.dart';
+import 'package:flutter_map_marker_cluster/flutter_map_marker_cluster.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:queimada_zero/app.dart';
@@ -303,6 +305,33 @@ void main() {
         find.bySemanticsLabel('Foco em Lauro de Freitas, BA, prioridade alta'),
         findsOne,
       );
+    });
+
+    testWidgets('alterna marcadores e calor com legenda de 24 horas', (
+      tester,
+    ) async {
+      await _abrirApp(
+        tester,
+        _Repositorio(
+          Success(FocosAtivos(focos: [cidade], atualizadoEm: DateTime.now())),
+        ),
+        visualizacao: VisualizacaoFocos.mapa,
+      );
+      expect(find.byType(MarkerClusterLayerWidget), findsOne);
+      expect(find.byType(HeatMapLayer), findsNothing);
+
+      await tester.tap(find.text('Calor'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(MarkerClusterLayerWidget), findsNothing);
+      expect(find.byType(HeatMapLayer), findsOne);
+      expect(find.text('Intensidade · últimas 24 horas'), findsOne);
+      expect(find.text('Crítico'), findsOne);
+
+      await tester.tap(find.text('Focos'));
+      await tester.pumpAndSettle();
+      expect(find.byType(MarkerClusterLayerWidget), findsOne);
+      expect(find.byType(HeatMapLayer), findsNothing);
     });
 
     testWidgets('tocar no foco mostra os detalhes com a prioridade', (

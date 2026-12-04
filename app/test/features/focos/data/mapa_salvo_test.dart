@@ -59,13 +59,38 @@ Future<List<int>?> _baixar(CachedTileProvider provider) async {
 void main() {
   late _ServidorFalso servidor;
   late CachedTileProvider provider;
+  late MemCacheStore store;
 
   setUp(() {
     servidor = _ServidorFalso();
+    store = MemCacheStore();
     provider = tileProviderComMapaSalvo(
-      MemCacheStore(),
+      store,
       dio: Dio()..httpClientAdapter = servidor,
     ) as CachedTileProvider;
+  });
+
+  test('resume somente os trechos guardados no cache', () async {
+    expect((await consultarMapaSalvo(store)).quantidade, 0);
+
+    await _baixar(provider);
+    final resumo = await consultarMapaSalvo(store);
+
+    expect(resumo.quantidade, 1);
+    expect(resumo.ultimoRegistro, isNotNull);
+    expect(servidor.pedidos, hasLength(1));
+  });
+
+  test('não inclui trechos vencidos no resumo', () async {
+    await _baixar(provider);
+    final registros = await store.getFromPath(RegExp(r'.*'));
+    await store.set(
+      registros.single.copyWith(
+        maxStale: DateTime.now().subtract(const Duration(days: 1)),
+      ),
+    );
+
+    expect((await consultarMapaSalvo(store)).quantidade, 0);
   });
 
   test('sem internet, usa o pedaço do mapa já visto', () async {

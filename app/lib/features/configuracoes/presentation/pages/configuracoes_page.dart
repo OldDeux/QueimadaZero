@@ -3,18 +3,19 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/error/failures.dart';
+import '../../../../core/presentation/formatacao.dart';
 import '../../../../core/result.dart';
 import '../../../../core/router/rotas.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../alertas/presentation/providers/alertas_providers.dart';
+import '../../../focos/presentation/providers/mapa_salvo_providers.dart';
 import '../../../localizacao/domain/entities/posicao.dart';
 import '../../../localizacao/presentation/providers/localizacao_providers.dart';
 import '../../../usuario/presentation/providers/usuario_providers.dart';
 
 /// Configurações do nome (#9), da localização, dos alertas e da privacidade.
 ///
-/// O aviso com o app fechado entra com a issue #22, e o mapa offline com a
-/// #19.
+/// O aviso com o app fechado entra com a issue #22.
 class ConfiguracoesPage extends StatelessWidget {
   const ConfiguracoesPage({super.key});
 
@@ -33,6 +34,9 @@ class ConfiguracoesPage extends StatelessWidget {
           SizedBox(height: 24),
           _Secao('Alertas'),
           _CartaoAlertas(),
+          SizedBox(height: 24),
+          _Secao('Sem internet'),
+          _CartaoMapaSalvo(),
           SizedBox(height: 24),
           _Secao('Privacidade'),
           Text(
@@ -230,6 +234,76 @@ class _CartaoAlertas extends ConsumerWidget {
               cor: AppColors.vermelho,
               texto: _mensagem(preferencias.error),
             ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Mostra somente os trechos realmente disponíveis no cache local (#85).
+class _CartaoMapaSalvo extends ConsumerWidget {
+  const _CartaoMapaSalvo();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final resumo = ref.watch(resumoMapaSalvoProvider);
+    return Card(
+      margin: EdgeInsets.zero,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const ListTile(
+            leading: _Icone(Icons.map_outlined),
+            title: Text('Mapa offline'),
+            subtitle: Text(
+              'Só os trechos já visualizados ficam disponíveis sem internet.',
+            ),
+          ),
+          resumo.when(
+            loading: () => const Padding(
+              padding: EdgeInsets.all(16),
+              child: LinearProgressIndicator(),
+            ),
+            error: (_, _) => const _Situacao(
+              icone: Icons.error_outline,
+              cor: AppColors.vermelho,
+              texto: 'Não foi possível consultar o mapa salvo.',
+            ),
+            data: (dados) {
+              if (dados == null) {
+                return const _Situacao(
+                  icone: Icons.cloud_off_outlined,
+                  cor: AppColors.cinza,
+                  texto: 'Armazenamento do mapa indisponível.',
+                );
+              }
+              final horario = dados.ultimoRegistro;
+              if (dados.quantidade == 0 || horario == null) {
+                return const _Situacao(
+                  icone: Icons.map_outlined,
+                  cor: AppColors.cinza,
+                  texto: 'Nenhum trecho do mapa salvo.',
+                  detalhe: 'Abra o mapa com internet para guardar os trechos vistos.',
+                );
+              }
+              return _Situacao(
+                icone: Icons.check_circle_outline,
+                cor: AppColors.verde,
+                texto: 'Trechos do mapa salvos',
+                detalhe: 'Último registro: ${Formatacao.dia(horario)}',
+              );
+            },
+          ),
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton.icon(
+              onPressed: resumo.isLoading
+                  ? null
+                  : () => ref.invalidate(resumoMapaSalvoProvider),
+              icon: const Icon(Icons.refresh),
+              label: const Text('Atualizar status'),
+            ),
+          ),
         ],
       ),
     );

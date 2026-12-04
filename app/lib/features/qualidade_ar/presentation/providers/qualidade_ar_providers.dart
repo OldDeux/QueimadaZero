@@ -90,11 +90,12 @@ const intervaloQualidadeAr = Duration(minutes: 5);
 /// repositório devolve o último dado salvo no celular ([QualidadeAr.doCache]).
 /// E ao recarregar, o Riverpod mantém o último valor na tela se a nova busca
 /// falhar.
-final qualidadeArAtualProvider = FutureProvider<QualidadeAr>((ref) async {
+final qualidadeArAtualProvider = StreamProvider<QualidadeAr>((ref) {
   final timer = Timer(intervaloQualidadeAr, ref.invalidateSelf);
   ref.onDispose(timer.cancel);
 
   final buscar = ref.watch(buscarQualidadeArProvider);
-  final resultado = await buscar(ref.watch(localQualidadeArProvider).posicao);
-  return resultado.getOrThrow();
+  return buscar
+      .acompanhar(ref.watch(localQualidadeArProvider).posicao)
+      .map((resultado) => resultado.getOrThrow());
 });

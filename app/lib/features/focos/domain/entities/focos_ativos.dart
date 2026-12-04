@@ -7,6 +7,7 @@ final class FocosAtivos {
     required this.focos,
     required this.atualizadoEm,
     this.doCache = false,
+    this.atualizando = false,
     this.vento,
   });
 
@@ -16,8 +17,11 @@ final class FocosAtivos {
   /// se a informação é recente.
   final DateTime atualizadoEm;
 
-  /// `true` quando o INPE falhou e os dados são os da última consulta salva.
+  /// `true` quando os dados vieram do armazenamento local.
   final bool doCache;
+
+  /// Dado salvo exibido enquanto a nova consulta está em andamento (#18).
+  final bool atualizando;
 
   /// Vento no lugar da busca, na hora da consulta. Fica `null` quando a
   /// fonte do vento falhou. Serve para estimar a fumaça quando os focos não

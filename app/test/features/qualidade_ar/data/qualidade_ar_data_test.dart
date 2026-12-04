@@ -12,6 +12,7 @@ import 'package:queimada_zero/features/qualidade_ar/data/models/qualidade_ar_mod
 import 'package:queimada_zero/features/qualidade_ar/data/repositories/qualidade_ar_repository_impl.dart';
 import 'package:queimada_zero/features/localizacao/domain/entities/posicao.dart';
 import 'package:queimada_zero/features/qualidade_ar/domain/entities/qualidade_ar.dart';
+import 'package:queimada_zero/features/qualidade_ar/domain/usecases/buscar_qualidade_ar.dart';
 
 final _aracaju = Posicao(
   latitude: -10.9472,
@@ -124,6 +125,33 @@ void main() {
   });
 
   group('QualidadeArRepositoryImpl', () {
+    test('offline-first emite cache e depois o valor atualizado', () async {
+      final cache = _CacheEmMemoria(salva: _salvaEm(-10.95));
+      final fonte = _fonte((_) async => http.Response(_respostaOk, 200));
+      final dados = await BuscarQualidadeAr(
+        QualidadeArRepositoryImpl(fonte, cache),
+      ).acompanhar(_aracaju).toList();
+      expect(dados.map((r) => r.getOrThrow().indice), [120, 78]);
+      expect(dados.first.getOrThrow().atualizando, isTrue);
+      expect(dados.last.getOrThrow().atualizando, isFalse);
+      expect(cache.salva!.qualidade.indice, 78);
+    });
+
+    test('offline-first mantém o horário salvo quando a rede falha', () async {
+      final dados = await BuscarQualidadeAr(
+        QualidadeArRepositoryImpl(
+          _FonteComErro(const NetworkException()),
+          _CacheEmMemoria(salva: _salvaEm(-10.95)),
+        ),
+      ).acompanhar(_aracaju).toList();
+      expect(dados, hasLength(2));
+      expect(dados.first.getOrThrow().atualizando, isTrue);
+      final salvo = dados.last.getOrThrow();
+      expect(salvo.doCache, isTrue);
+      expect(salvo.atualizando, isFalse);
+      expect(salvo.atualizadoEm, DateTime.utc(2026, 11, 24, 15));
+    });
+
     test('devolve a qualidade do ar da fonte', () async {
       final fonte = _fonte((_) async => http.Response(_respostaOk, 200));
 

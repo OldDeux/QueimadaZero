@@ -5,11 +5,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../../../core/error/exceptions.dart';
 import '../../domain/entities/qualidade_ar.dart';
 
-/// Guarda a última qualidade do ar que deu certo, para usar quando a API
-/// falhar. Segue o mesmo jeito do cache dos focos.
+/// Guarda a última qualidade do ar que deu certo, para leitura offline-first
+/// e para usar se a API falhar (#18). Segue o cache dos focos.
 ///
-/// Fica só o último dado. O cache completo, com leitura offline first, é da
-/// issue #18.
+/// Fica só o último dado.
 abstract interface class QualidadeArLocalDataSource {
   /// Devolve `null` quando não há nada salvo. Lança [CacheException] se não
   /// conseguir ler.

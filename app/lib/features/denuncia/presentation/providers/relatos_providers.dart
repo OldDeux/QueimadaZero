@@ -33,7 +33,11 @@ final relatosAgrupadosProvider = FutureProvider<RelatosAgrupados?>((ref) async {
   final area = ref.watch(areaBuscaProvider);
   if (repositorio == null || area == null) return null;
 
-  final focos = await ref.watch(focosAtivosProvider.future);
+  // Acompanha também as emissões posteriores ao cache inicial (#18).
+  final estado = ref.watch(focosAtivosProvider);
+  final focos = estado.isLoading
+      ? await ref.watch(focosAtivosProvider.future)
+      : estado.requireValue;
   final resultado = await AgruparRelatos(repositorio)(
     AgruparRelatosParams(area: area, focos: focos?.focos ?? const []),
   );

@@ -15,7 +15,7 @@ import '../datasources/vento_remote_datasource.dart';
 ///
 /// Busca também o vento ([VentoRemoteDataSource]) e o guarda com os focos,
 /// para estimar a fumaça quando o INPE não atualizar (#25).
-class FocosRepositoryImpl implements FocosRepository {
+class FocosRepositoryImpl implements FocosRepository, FocosCacheRepository {
   FocosRepositoryImpl(
     this._remoto,
     this._local, {
@@ -92,22 +92,25 @@ class FocosRepositoryImpl implements FocosRepository {
     }
   }
 
-  /// Usa a última busca salva se ela cobre a [area]. Senão, devolve a
-  /// [falha] do INPE.
   Future<Result<FocosAtivos>> _doCache(AreaBusca area, Failure falha) async {
+    final salvo = await lerCache(area);
+    return salvo == null ? Failed(falha) : Success(salvo);
+  }
+
+  /// Lê os dados locais antes ou depois de consultar a rede (#18).
+  @override
+  Future<FocosAtivos?> lerCache(AreaBusca area) async {
     try {
       final salva = await _local.lerUltimaBusca();
-      if (salva == null || !_cobre(salva.area, area)) return Failed(falha);
-      return Success(
-        FocosAtivos(
-          focos: salva.focos.focos,
-          atualizadoEm: salva.focos.atualizadoEm,
-          doCache: true,
-          vento: salva.focos.vento,
-        ),
+      if (salva == null || !_cobre(salva.area, area)) return null;
+      return FocosAtivos(
+        focos: salva.focos.focos,
+        atualizadoEm: salva.focos.atualizadoEm,
+        doCache: true,
+        vento: salva.focos.vento,
       );
     } on CacheException {
-      return Failed(falha);
+      return null;
     }
   }
 

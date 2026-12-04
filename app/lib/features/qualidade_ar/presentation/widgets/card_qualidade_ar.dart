@@ -45,7 +45,7 @@ class CardQualidadeAr extends ConsumerWidget {
 
     return _Moldura(
       cidade: cidade,
-      atualizando: estado.isLoading,
+      atualizando: estado.isLoading || estado.value?.atualizando == true,
       onAtualizar: estado.hasValue ? atualizar : null,
       child: conteudo,
     );
@@ -138,7 +138,9 @@ class _ComDado extends StatelessWidget {
     // Dado salvo: veio do celular (a API falhou) ou é o último valor que
     // ficou na tela quando a atualização falhou.
     final salvo = qualidade.doCache || falhaAoAtualizar != null;
-    final rodape = !salvo
+    final rodape = qualidade.atualizando
+        ? 'Atualizando. Mostrando o dado das $hora.'
+        : !salvo
         ? 'Atualizado às $hora · Fonte: Open-Meteo (CAMS)'
         : falhaAoAtualizar is NetworkFailure
         ? 'Sem conexão. Mostrando o dado das $hora.'

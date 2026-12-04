@@ -10,3 +10,8 @@ abstract interface class FocosRepository {
   /// [FocosAtivos.doCache] ligado. Sem nada salvo, devolve a falha.
   Future<Result<FocosAtivos>> listarFocosAtivos(AreaBusca area);
 }
+
+/// Leitura local opcional, sem chamar o INPE (#18).
+abstract interface class FocosCacheRepository {
+  Future<FocosAtivos?> lerCache(AreaBusca area);
+}

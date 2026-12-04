@@ -8,11 +8,10 @@ import '../../domain/entities/focos_ativos.dart';
 import '../../domain/entities/vento.dart';
 import '../models/foco_model.dart';
 
-/// Guarda a última busca de focos que deu certo, para usar quando o INPE
-/// falhar.
+/// Guarda a última busca de focos que deu certo, para leitura offline-first
+/// e para usar se o INPE falhar (#18).
 ///
-/// Fica só a última área consultada. O cache completo dos dados ambientais,
-/// com leitura offline first, é da issue #18.
+/// Fica só a última área consultada.
 abstract interface class FocosLocalDataSource {
   /// Devolve `null` quando não há nada salvo. Lança [CacheException] se não
   /// conseguir ler.

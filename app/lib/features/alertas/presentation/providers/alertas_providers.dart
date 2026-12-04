@@ -93,8 +93,12 @@ class MonitorProximidade extends Notifier<AlertaProximidade?> {
   Future<void> _verificar() async {
     if (!ref.mounted) return;
     final posicao = ref.read(posicaoProvider).value;
-    final focos = ref.read(focosAtivosProvider).value?.focos;
-    if (posicao == null || focos == null || focos.isEmpty) return;
+    final estado = ref.read(focosAtivosProvider);
+    final ativos = estado.value;
+    // Aguarda a consulta terminar antes de disparar alertas novos.
+    if (estado.isLoading || ativos == null || ativos.atualizando) return;
+    final focos = ativos.focos;
+    if (posicao == null || focos.isEmpty) return;
 
     final resultado = await ref.read(verificarProximidadeProvider)(
       VerificarProximidadeParams(

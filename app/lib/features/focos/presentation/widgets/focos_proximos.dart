@@ -124,13 +124,18 @@ class SituacaoFocos extends StatelessWidget {
       ),
       child: Row(
         children: [
-          const Icon(Icons.wifi_off, color: AppColors.laranjaEscuro),
+          Icon(
+            focos.atualizando ? Icons.sync : Icons.wifi_off,
+            color: AppColors.laranjaEscuro,
+          ),
           const SizedBox(width: 12),
           Expanded(
             child: Text(
-              'Não foi possível atualizar. Mostrando os focos salvos '
-              '(${quando.toLowerCase()}).'
-              '${_estimativa(focos.vento)}',
+              focos.atualizando
+                  ? 'Atualizando. Mostrando os focos salvos (${quando.toLowerCase()}).'
+                  : 'Não foi possível atualizar. Mostrando os focos salvos '
+                        '(${quando.toLowerCase()}).'
+                        '${_estimativa(focos.vento)}',
             ),
           ),
         ],

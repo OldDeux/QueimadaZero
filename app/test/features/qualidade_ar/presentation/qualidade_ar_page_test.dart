@@ -141,8 +141,15 @@ void main() {
     );
     addTearDown(container.dispose);
 
+    final assinatura = container.listen<int?>(
+      indiceQualidadeArProvider,
+      (_, _) {},
+    );
+    addTearDown(assinatura.close);
+
     expect(container.read(indiceQualidadeArProvider), isNull);
     await container.read(qualidadeArAtualProvider.future);
+    await container.pump();
     expect(container.read(indiceQualidadeArProvider), 160);
   });
 }

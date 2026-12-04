@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:queimada_zero/app.dart';
+import 'package:queimada_zero/features/focos/data/datasources/mapa_salvo.dart';
+import 'package:queimada_zero/features/focos/presentation/providers/mapa_salvo_providers.dart';
 import 'package:queimada_zero/features/localizacao/domain/entities/permissao_localizacao.dart';
 import 'package:queimada_zero/features/localizacao/presentation/providers/localizacao_providers.dart';
 import 'package:queimada_zero/main.dart';
@@ -12,7 +14,10 @@ import '../usuario/fakes.dart';
 late GpsFake _gps;
 late PreferenciasFake _preferencias;
 
-Future<void> _abrirConfiguracoes(WidgetTester tester) async {
+Future<void> _abrirConfiguracoes(
+  WidgetTester tester, {
+  Future<ResumoMapaSalvo?> Function()? resumo,
+}) async {
   // Tela de celular, como no protótipo.
   tester.view.physicalSize = const Size(375 * 3, 812 * 3);
   tester.view.devicePixelRatio = 3;
@@ -23,6 +28,8 @@ Future<void> _abrirConfiguracoes(WidgetTester tester) async {
       retry: semNovaTentativa,
       overrides: [
         usuarioQueEntrou(),
+        if (resumo != null)
+          resumoMapaSalvoProvider.overrideWith((ref) => resumo()),
         gpsDataSourceProvider.overrideWithValue(_gps),
         preferenciasLocalizacaoDataSourceProvider.overrideWithValue(
           _preferencias,
@@ -53,6 +60,28 @@ void main() {
   setUp(() {
     _gps = GpsFake();
     _preferencias = PreferenciasFake();
+  });
+
+  testWidgets('exibe o estado real do cache nas configurações', (tester) async {
+    await _abrirConfiguracoes(
+      tester,
+      resumo: () async =>
+          (quantidade: 2, ultimoRegistro: DateTime(2026, 11, 30, 12)),
+    );
+    await tester.scrollUntilVisible(find.text('Mapa offline'), 180);
+    await tester.pumpAndSettle();
+    expect(find.text('Trechos do mapa salvos'), findsOne);
+    expect(find.textContaining('Último registro:'), findsOne);
+  });
+
+  testWidgets('avisa quando ainda não há trechos do mapa', (tester) async {
+    await _abrirConfiguracoes(
+      tester,
+      resumo: () async => (quantidade: 0, ultimoRegistro: null),
+    );
+    await tester.scrollUntilVisible(find.text('Mapa offline'), 180);
+    await tester.pumpAndSettle();
+    expect(find.text('Nenhum trecho do mapa salvo.'), findsOne);
   });
 
   testWidgets('ligar explica antes de pedir e mostra a precisão do GPS', (

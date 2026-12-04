@@ -1,4 +1,3 @@
-import 'package:dio_cache_interceptor/dio_cache_interceptor.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_map_heatmap/flutter_map_heatmap.dart';
@@ -18,7 +17,10 @@ import '../../domain/entities/focos_ativos.dart';
 import '../../domain/entities/foco.dart';
 import '../../domain/entities/prioridade_foco.dart';
 import '../providers/focos_providers.dart';
+import '../providers/mapa_salvo_providers.dart';
 import 'focos_proximos.dart';
+
+export '../providers/mapa_salvo_providers.dart' show mapaSalvoProvider;
 
 /// Peso do foco no mapa de calor: quanto maior o risco, mais intenso.
 double pesoDoRisco(NivelRisco risco) => switch (risco) {
@@ -34,9 +36,19 @@ double pesoDoRisco(NivelRisco risco) => switch (risco) {
 const urlMapaBase = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 const userAgentPackageName = 'com.example.queimada_zero';
 
-/// Onde ficam guardados os pedaços do mapa já vistos (#19). O `main` abre
-/// e passa por override; sem ele, o mapa só funciona com internet.
-final mapaSalvoProvider = Provider<CacheStore?>((ref) => null);
+/// Camada selecionada no mapa (#86), mantida ao trocar de aba.
+enum CamadaMapa { focos, calor }
+
+final camadaMapaProvider = NotifierProvider<CamadaMapaNotifier, CamadaMapa>(
+  CamadaMapaNotifier.new,
+);
+
+class CamadaMapaNotifier extends Notifier<CamadaMapa> {
+  @override
+  CamadaMapa build() => CamadaMapa.focos;
+
+  void mostrar(CamadaMapa camada) => state = camada;
+}
 
 /// Fonte dos quadrinhos do mapa. Nos testes, troque por uma que não acessa
 /// a rede.
@@ -57,19 +69,53 @@ class FocosMapa extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final camada = ref.watch(camadaMapaProvider);
     return AsyncValueView(
       value: ref.watch(focosAtivosProvider),
       onRetry: () => ref.invalidate(focosAtivosProvider),
-      data: (ativos) =>
-          ativos == null ? const SemLocalizacaoFocos() : _Mapa(ativos: ativos),
+      data: (ativos) => ativos == null
+          ? const SemLocalizacaoFocos()
+          : Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                  child: SizedBox(
+                    width: double.infinity,
+                    child: SegmentedButton<CamadaMapa>(
+                      segments: const [
+                        ButtonSegment(
+                          value: CamadaMapa.focos,
+                          label: Text('Focos'),
+                          icon: Icon(Icons.local_fire_department_outlined),
+                        ),
+                        ButtonSegment(
+                          value: CamadaMapa.calor,
+                          label: Text('Calor'),
+                          icon: Icon(Icons.gradient),
+                        ),
+                      ],
+                      selected: {camada},
+                      onSelectionChanged: (selecao) => ref
+                          .read(camadaMapaProvider.notifier)
+                          .mostrar(selecao.single),
+                    ),
+                  ),
+                ),
+                if (camada == CamadaMapa.calor) const _LegendaCalor(),
+                Expanded(
+                  child: _Mapa(ativos: ativos, camada: camada),
+                ),
+              ],
+            ),
     );
   }
 }
 
 class _Mapa extends ConsumerWidget {
-  const _Mapa({required this.ativos});
+  const _Mapa({required this.ativos, required this.camada});
 
   final FocosAtivos ativos;
+  final CamadaMapa camada;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -83,6 +129,13 @@ class _Mapa extends ConsumerWidget {
     final semFoco = ref.watch(relatosAgrupadosProvider).value?.semFoco ?? [];
     final raio = (area?.raioKm ?? AreaBusca.raioPadraoKm).round();
     final fumaca = ref.watch(fumacaEstimadaProvider).values;
+    final agora = ref.watch(agoraProvider)();
+    final limite = agora.subtract(const Duration(hours: 24));
+    final itensCalor = itens.where(
+      (item) =>
+          !item.foco.detectadoEm.isBefore(limite) &&
+          !item.foco.detectadoEm.isAfter(agora),
+    );
 
     return Stack(
       children: [
@@ -117,11 +170,11 @@ class _Mapa extends ConsumerWidget {
                     ),
                 ],
               ),
-            if (itens.isNotEmpty)
+            if (camada == CamadaMapa.calor && itensCalor.isNotEmpty)
               HeatMapLayer(
                 heatMapDataSource: InMemoryHeatMapDataSource(
                   data: [
-                    for (final item in itens)
+                    for (final item in itensCalor)
                       WeightedLatLng(
                         LatLng(item.foco.latitude, item.foco.longitude),
                         pesoDoRisco(item.foco.risco),
@@ -133,55 +186,57 @@ class _Mapa extends ConsumerWidget {
                   minOpacity: 0.2,
                 ),
               ),
-            MarkerClusterLayerWidget(
-              options: MarkerClusterLayerOptions(
-                maxClusterRadius: 45,
-                size: const Size(44, 44),
-                markers: [
-                  for (final item in itens)
-                    Marker(
-                      point: LatLng(item.foco.latitude, item.foco.longitude),
-                      width: 48,
-                      height: 48,
-                      child: _MarcadorFoco(item: item),
+            if (camada == CamadaMapa.focos)
+              MarkerClusterLayerWidget(
+                options: MarkerClusterLayerOptions(
+                  maxClusterRadius: 45,
+                  size: const Size(44, 44),
+                  markers: [
+                    for (final item in itens)
+                      Marker(
+                        point: LatLng(item.foco.latitude, item.foco.longitude),
+                        width: 48,
+                        height: 48,
+                        child: _MarcadorFoco(item: item),
+                      ),
+                  ],
+                  builder: (context, markers) => Container(
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: AppColors.laranjaEscuro,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: AppColors.branco, width: 2),
                     ),
-                ],
-                builder: (context, markers) => Container(
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: AppColors.laranjaEscuro,
-                    shape: BoxShape.circle,
-                    border: Border.all(color: AppColors.branco, width: 2),
-                  ),
-                  child: Text(
-                    '${markers.length}',
-                    style: const TextStyle(
-                      color: AppColors.branco,
-                      fontWeight: FontWeight.w700,
+                    child: Text(
+                      '${markers.length}',
+                      style: const TextStyle(
+                        color: AppColors.branco,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ),
                 ),
               ),
-            ),
             // Fumaça que só as pessoas viram (#24). Os relatos ligados a um
             // foco não ganham marcador próprio: aparecem no foco.
-            MarkerLayer(
-              markers: [
-                for (final grupo in semFoco)
-                  Marker(
-                    point: LatLng(grupo.latitude, grupo.longitude),
-                    width: 48,
-                    height: 48,
-                    child: _MarcadorFumaca(
-                      grupo: grupo,
-                      distanciaKm: distanciaAte(
-                        grupo.latitude,
-                        grupo.longitude,
+            if (camada == CamadaMapa.focos)
+              MarkerLayer(
+                markers: [
+                  for (final grupo in semFoco)
+                    Marker(
+                      point: LatLng(grupo.latitude, grupo.longitude),
+                      width: 48,
+                      height: 48,
+                      child: _MarcadorFumaca(
+                        grupo: grupo,
+                        distanciaKm: distanciaAte(
+                          grupo.latitude,
+                          grupo.longitude,
+                        ),
                       ),
                     ),
-                  ),
-              ],
-            ),
+                ],
+              ),
             if (posicao != null)
               MarkerLayer(
                 markers: [
@@ -214,7 +269,12 @@ class _Mapa extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   SituacaoFocos(focos: ativos),
-                  if (itens.isEmpty) ...[
+                  if (camada == CamadaMapa.calor && itensCalor.isEmpty) ...[
+                    const SizedBox(height: 4),
+                    const Text(
+                      'Sem focos nas últimas 24 horas para o mapa de calor.',
+                    ),
+                  ] else if (itens.isEmpty) ...[
                     const SizedBox(height: 4),
                     Text(
                       'Nenhum foco de queimada num raio de $raio km nas '
@@ -227,6 +287,40 @@ class _Mapa extends ConsumerWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// Intensidade relativa da concentração de focos, não uma medição de temperatura.
+class _LegendaCalor extends StatelessWidget {
+  const _LegendaCalor();
+
+  @override
+  Widget build(BuildContext context) {
+    const rotulos = ['Baixo', 'Moderado', 'Alto', 'Crítico'];
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text('Intensidade · últimas 24 horas'),
+          const SizedBox(height: 4),
+          Row(
+            children: [
+              for (var i = 0; i < rotulos.length; i++)
+                Expanded(
+                  child: Column(
+                    children: [
+                      Container(height: 8, color: AppColors.mapaDeCalor[i]),
+                      const SizedBox(height: 2),
+                      Text(rotulos[i], style: const TextStyle(fontSize: 12)),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }

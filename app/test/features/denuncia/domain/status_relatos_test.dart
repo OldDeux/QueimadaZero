@@ -129,6 +129,27 @@ void main() {
       expect(lista.single.relatadoEm, relato.criadoEm);
     });
 
+    test('exclusão apaga detalhes, mas preserva a proteção contra reenvio', () async {
+      final envios = EnviosEmMemoria()..envios = {_relato.id.valor: _agora};
+      final detalhes = DetalhesEmMemoria();
+      final historico = HistoricoEnviosRepositoryImpl(envios, detalhes);
+      await historico.guardarDetalhes(_relato);
+
+      expect(await historico.excluir(_relato.id), isA<Success<void>>());
+      expect(detalhes.detalhes, isEmpty);
+      expect(envios.envios.containsKey(_relato.id.valor), isTrue);
+
+      // Nem uma atualização atrasada nem uma nova instância restaura o relato.
+      await historico.guardarDetalhes(_relato);
+      final reaberto = HistoricoEnviosRepositoryImpl(envios, detalhes);
+      expect((await reaberto.listar()).getOrThrow(), isEmpty);
+      expect(detalhes.detalhes, isEmpty);
+      expect(
+        (await EnviosRepositoryImpl(envios).jaEnviado(_relato.id)).getOrThrow(),
+        isTrue,
+      );
+    });
+
     test('marca a confirmação uma vez só', () async {
       final detalhes = DetalhesEmMemoria();
       final historico = HistoricoEnviosRepositoryImpl(

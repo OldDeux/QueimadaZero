@@ -5,6 +5,8 @@ import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/error/failures.dart';
+import '../../../../core/result.dart';
 import '../../../../core/usecase/usecase.dart';
 import '../../../focos/data/datasources/focos_demonstracao_datasource.dart';
 import '../../data/datasources/denuncia_remote_datasource.dart';
@@ -12,6 +14,7 @@ import '../../data/datasources/fila_relatos_local_datasource.dart';
 import '../../data/repositories/envio_demonstracao_repository.dart';
 import '../../data/repositories/envio_relatos_firebase_repository.dart';
 import '../../data/repositories/fila_relatos_repository_impl.dart';
+import '../../domain/entities/identificador_relato.dart';
 import '../../domain/entities/relato_pendente.dart';
 import '../../domain/repositories/fila_relatos_repository.dart';
 import '../../domain/usecases/fila_relatos.dart';
@@ -102,6 +105,40 @@ class EnviadorFila extends Notifier<bool> {
   /// Um envio por vez, para dois gatilhos seguidos não mandarem o mesmo
   /// relato duas vezes.
   Future<void> enviarAgora() => _fila = _fila.then((_) => _enviar());
+
+  /// Exclusão local na mesma fila de operações do envio (#84).
+  Future<Result<void>> excluirLocalmente(IdentificadorRelato id) {
+    final operacao = _fila.then((_) async {
+      if (!ref.mounted) return const Failed<void>(UnexpectedFailure());
+      try {
+        final enviado = await ref.read(enviosRepositoryProvider).jaEnviado(id);
+        if (enviado case Failed(:final failure)) return Failed<void>(failure);
+        if (!ref.mounted) return const Failed<void>(UnexpectedFailure());
+
+        final removido = await ref
+            .read(filaRelatosRepositoryProvider)
+            .remover(id);
+        if (removido is Failed<void>) return removido;
+        if (!ref.mounted) return const Failed<void>(UnexpectedFailure());
+
+        // Se o envio terminou enquanto a pessoa confirmava a exclusão,
+        // retira também o registro que acabou de entrar no histórico.
+        if ((enviado as Success<bool>).value) {
+          return await ref.read(historicoEnviosRepositoryProvider).excluir(id);
+        }
+        return const Success<void>(null);
+      } catch (_) {
+        return const Failed<void>(UnexpectedFailure());
+      } finally {
+        if (ref.mounted) {
+          ref.invalidate(filaRelatosProvider);
+          ref.invalidate(historicoEnviosProvider);
+        }
+      }
+    });
+    _fila = operacao.then<void>((_) {});
+    return operacao;
+  }
 
   Future<void> _enviar() async {
     if (!ref.mounted) return;

@@ -8,6 +8,7 @@ import '../../domain/entities/relato_pendente.dart';
 import '../../domain/entities/status_relato.dart';
 import '../providers/fila_relatos_providers.dart';
 import '../providers/historico_envios_providers.dart';
+import 'detalhe_relato_page.dart';
 
 /// Histórico local dos relatos na fila (#29) e dos envios registrados (#28).
 /// Os relatos são enviados anonimamente ao Firestore (#26).
@@ -202,6 +203,13 @@ class _RelatoNaFila extends StatelessWidget {
     return Card(
       margin: const EdgeInsets.only(top: 8),
       child: ListTile(
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) =>
+                DetalheRelatoPage(id: relato.id, pendenteInicial: relato),
+          ),
+        ),
+        trailing: const Icon(Icons.chevron_right),
         leading: ClipRRect(
           borderRadius: BorderRadius.circular(8),
           child: Image.memory(
@@ -224,7 +232,12 @@ class _RelatoNaFila extends StatelessWidget {
               size: 20,
             ),
             SizedBox(width: 6),
-            Text('Na fila', style: TextStyle(fontWeight: FontWeight.w700)),
+            Flexible(
+              child: Text(
+                'Na fila',
+                style: TextStyle(fontWeight: FontWeight.w700),
+              ),
+            ),
           ],
         ),
         subtitle: Text(
@@ -256,44 +269,54 @@ class _RelatoEnviado extends StatelessWidget {
     return Card(
       key: ValueKey('enviado-${relato.id.valor}'),
       margin: const EdgeInsets.only(top: 8),
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Row(
-          children: [
-            // A foto não fica guardada depois do envio (#82).
-            Container(
-              width: 56,
-              height: 56,
-              decoration: BoxDecoration(
-                color: const Color(0xFFF3F1EF),
-                borderRadius: BorderRadius.circular(10),
+      child: InkWell(
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) =>
+                DetalheRelatoPage(id: relato.id, enviadoInicial: item),
+          ),
+        ),
+        borderRadius: BorderRadius.circular(12),
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Row(
+            children: [
+              // A foto não fica guardada depois do envio (#82).
+              Container(
+                width: 56,
+                height: 56,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF3F1EF),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: const Icon(Icons.image_outlined, color: AppColors.cinza),
               ),
-              child: const Icon(Icons.image_outlined, color: AppColors.cinza),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    descricao ?? 'Relato de fumaça',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: textos.titleSmall?.copyWith(
-                      fontWeight: FontWeight.w700,
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      descricao ?? 'Relato de fumaça',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: textos.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    '${Formatacao.dia(relato.relatadoEm)} · ${relato.protocolo}',
-                    style: textos.bodySmall?.copyWith(color: AppColors.cinza),
-                  ),
-                  const SizedBox(height: 6),
-                  _SeloStatus(status: item.status),
-                ],
+                    const SizedBox(height: 2),
+                    Text(
+                      '${Formatacao.dia(relato.relatadoEm)} · ${relato.protocolo}',
+                      style: textos.bodySmall?.copyWith(color: AppColors.cinza),
+                    ),
+                    const SizedBox(height: 6),
+                    _SeloStatus(status: item.status),
+                  ],
+                ),
               ),
-            ),
-          ],
+              const Icon(Icons.chevron_right),
+            ],
+          ),
         ),
       ),
     );

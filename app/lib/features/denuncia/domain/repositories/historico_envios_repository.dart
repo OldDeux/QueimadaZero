@@ -15,4 +15,7 @@ abstract interface class HistoricoEnviosRepository {
   /// Anota que o relato [id] foi confirmado, para continuar confirmado
   /// depois que sair do agrupamento.
   Future<Result<void>> marcarConfirmado(IdentificadorRelato id, DateTime em);
+
+  /// Exclui do histórico local sem remover a proteção contra duplicidade.
+  Future<Result<void>> excluir(IdentificadorRelato id);
 }

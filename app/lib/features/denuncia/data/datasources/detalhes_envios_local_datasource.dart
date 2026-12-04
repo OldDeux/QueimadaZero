@@ -13,6 +13,9 @@ abstract interface class DetalhesEnviosLocalDataSource {
 
   /// Lança [CacheException] se não conseguir gravar.
   Future<void> gravar(Map<String, DetalhesRelato> detalhes);
+
+  Future<Set<String>> lerExcluidos();
+  Future<void> gravarExcluidos(Set<String> ids);
 }
 
 class SharedPreferencesDetalhesEnviosDataSource
@@ -20,6 +23,31 @@ class SharedPreferencesDetalhesEnviosDataSource
   const SharedPreferencesDetalhesEnviosDataSource();
 
   static const chave = 'denuncia.detalhes_envios';
+  static const chaveExcluidos = 'denuncia.historico_excluidos';
+
+  @override
+  Future<Set<String>> lerExcluidos() async {
+    try {
+      final ids = await SharedPreferencesAsync().getStringList(chaveExcluidos);
+      return (ids ?? const <String>[]).toSet();
+    } on Exception {
+      throw const CacheException();
+    } on TypeError {
+      throw const CacheException();
+    }
+  }
+
+  @override
+  Future<void> gravarExcluidos(Set<String> ids) async {
+    try {
+      await SharedPreferencesAsync().setStringList(
+        chaveExcluidos,
+        ids.toList(),
+      );
+    } on Exception {
+      throw const CacheException();
+    }
+  }
 
   @override
   Future<Map<String, DetalhesRelato>> ler() async {

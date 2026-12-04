@@ -479,10 +479,16 @@ Compilação Web e APK de debug com Docker (#35).
 
 * `flutter build web` e `flutter build apk --debug` concluídos com sucesso pelo Docker.
 * APK instalado e aberto em um celular Android; navegação entre as telas verificada em 26/11/2026.
+* Validação Android (#70, 04/12/2026): APK de release `app-arm64-v8a-release.apk` gerado pelo Docker com `--target-platform android-arm64 --split-per-abi`, com 23,8 MB e tempo de compilação de 612,8 segundos.
+* Compatibilidade mínima confirmada diretamente no APK: Android 7.0 (API 24), com SDK alvo e de compilação API 36 (Android 16).
+* Funcionamento geral aprovado em aparelho físico Samsung Galaxy A55 5G, com 8 GB de RAM e 256 GB de armazenamento (Android 17 e One UI 9.0 informados durante a validação).
+* CI da `main` após o PR #91: 288 testes aprovados e análise estática sem problemas.
+* Evidências, procedimento de compilação e limitações registrados em `docs/validacao-android.md`.
 
 ### Pendente
 
 * Integração com alertas e denúncias reais e armazenamento offline.
+* Validação específica em smartphone básico ou emulador com pouca memória, com registro individual dos testes de abertura, mapa e envio de relato (#70).
 
 ### Alterado
 

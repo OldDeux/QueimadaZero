@@ -4,26 +4,48 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/presentation/acoes_topo.dart';
 import '../../../../core/presentation/formatacao.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../domain/entities/relato_enviado.dart';
 import '../../domain/entities/relato_pendente.dart';
+import '../../domain/entities/status_relato.dart';
 import '../providers/fila_relatos_providers.dart';
 import '../providers/historico_envios_providers.dart';
 
 /// Histórico local dos relatos na fila (#29) e dos envios registrados (#28).
 /// Os relatos são enviados anonimamente ao Firestore (#26).
-class MeusRelatosPage extends ConsumerWidget {
+///
+/// Os enviados têm filtros e o status de cada um, como a tela 12 do
+/// protótipo (#82): Enviado, Confirmado ou Não confirmado.
+class MeusRelatosPage extends ConsumerStatefulWidget {
   const MeusRelatosPage({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<MeusRelatosPage> createState() => _MeusRelatosPageState();
+}
+
+/// Filtros da lista de enviados. `null` mostra todos.
+const _filtros = <StatusRelato?>[
+  null,
+  StatusRelato.enviado,
+  StatusRelato.confirmado,
+  StatusRelato.naoConfirmado,
+];
+
+class _MeusRelatosPageState extends ConsumerState<MeusRelatosPage> {
+  StatusRelato? _filtro;
+
+  @override
+  Widget build(BuildContext context) {
     final estadoFila = ref.watch(filaRelatosProvider);
-    final estadoHistorico = ref.watch(historicoEnviosProvider);
-    final enviados = estadoHistorico.value ?? const <RelatoEnviado>[];
-    final idsEnviados = enviados.map((relato) => relato.id).toSet();
+    final estadoHistorico = ref.watch(relatosComStatusProvider);
+    final enviados = estadoHistorico.value ?? const <RelatoComStatus>[];
+    final idsEnviados = enviados.map((item) => item.relato.id).toSet();
     // Se a remoção de um relato da fila falhar, não exiba os dois status.
     final fila = (estadoFila.value ?? const <RelatoPendente>[])
         .where((relato) => !idsEnviados.contains(relato.id))
         .toList();
+    final filtrados = [
+      for (final item in enviados)
+        if (_filtro == null || item.status == _filtro) item,
+    ];
     final vazio =
         !estadoFila.isLoading &&
         !estadoFila.hasError &&
@@ -107,9 +129,21 @@ class MeusRelatosPage extends ConsumerWidget {
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
               ),
-              const SizedBox(height: 4),
-              const Text('Registros de envio guardados neste dispositivo.'),
-              for (final relato in enviados) _RelatoEnviado(relato: relato),
+              const SizedBox(height: 8),
+              _Filtros(
+                selecionado: _filtro,
+                total: enviados.length,
+                onSelecionar: (filtro) => setState(() => _filtro = filtro),
+              ),
+              for (final item in filtrados) _RelatoEnviado(item: item),
+              if (filtrados.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 16),
+                  child: Text(
+                    'Nenhum relato com esse status.',
+                    textAlign: TextAlign.center,
+                  ),
+                ),
               const SizedBox(height: 24),
             ],
             if (vazio)
@@ -141,23 +175,14 @@ class MeusRelatosPage extends ConsumerWidget {
                   ),
                 ),
               ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 8),
+            const _ComoFuncionaConfirmacao(),
+            const SizedBox(height: 16),
             Text(
-              'Como funcionam os status',
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-            const SizedBox(height: 12),
-            const _StatusRelato(
-              icone: Icons.check_circle_outline,
-              titulo: 'Enviado',
-              descricao: 'O envio do relato foi registrado no dispositivo.',
-              cor: AppColors.verde,
-            ),
-            const _StatusRelato(
-              icone: Icons.schedule_outlined,
-              titulo: 'Na fila',
-              descricao: 'O relato aguarda envio ao servidor.',
-              cor: AppColors.laranjaEscuro,
+              'Seus relatos ficam salvos neste celular.',
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.bodySmall
+                  ?.copyWith(color: AppColors.cinza),
             ),
           ],
         ),
@@ -217,34 +242,213 @@ class _RelatoNaFila extends StatelessWidget {
   }
 }
 
+/// Card de um relato enviado, como na tela 12 do protótipo.
 class _RelatoEnviado extends StatelessWidget {
-  const _RelatoEnviado({required this.relato});
+  const _RelatoEnviado({required this.item});
 
-  final RelatoEnviado relato;
+  final RelatoComStatus item;
 
   @override
   Widget build(BuildContext context) {
-    final id = relato.id.valor;
-    final resumo = id.length > 12 ? '${id.substring(0, 12)}…' : id;
+    final relato = item.relato;
+    final textos = Theme.of(context).textTheme;
+    final descricao = relato.detalhes?.descricao;
     return Card(
-      key: ValueKey('enviado-$id'),
+      key: ValueKey('enviado-${relato.id.valor}'),
       margin: const EdgeInsets.only(top: 8),
-      child: ListTile(
-        leading: const Icon(
-          Icons.check_circle_outline,
-          color: AppColors.verde,
-          size: 28,
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Row(
+          children: [
+            // A foto não fica guardada depois do envio (#82).
+            Container(
+              width: 56,
+              height: 56,
+              decoration: BoxDecoration(
+                color: const Color(0xFFF3F1EF),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: const Icon(Icons.image_outlined, color: AppColors.cinza),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    descricao ?? 'Relato de fumaça',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: textos.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    '${Formatacao.dia(relato.relatadoEm)} · ${relato.protocolo}',
+                    style: textos.bodySmall?.copyWith(color: AppColors.cinza),
+                  ),
+                  const SizedBox(height: 6),
+                  _SeloStatus(status: item.status),
+                ],
+              ),
+            ),
+          ],
         ),
-        title: const Text(
-          'Enviado',
-          style: TextStyle(fontWeight: FontWeight.w700),
-        ),
-        subtitle: Column(
+      ),
+    );
+  }
+}
+
+/// Selo do status: relógio para enviado, check verde para confirmado e X
+/// para não confirmado.
+class _SeloStatus extends StatelessWidget {
+  const _SeloStatus({required this.status});
+
+  final StatusRelato status;
+
+  @override
+  Widget build(BuildContext context) {
+    final (icone, cor, fundo) = switch (status) {
+      StatusRelato.enviado => (
+        Icons.schedule,
+        AppColors.preto,
+        const Color(0xFFF3F1EF),
+      ),
+      StatusRelato.confirmado => (
+        Icons.check,
+        AppColors.verde,
+        const Color(0xFFE3F1EA),
+      ),
+      StatusRelato.naoConfirmado => (
+        Icons.close,
+        AppColors.cinza,
+        const Color(0xFFF3F1EF),
+      ),
+    };
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: fundo,
+        borderRadius: BorderRadius.circular(99),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+        child: Row(
           mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icone, size: 16, color: cor),
+            const SizedBox(width: 4),
+            Text(
+              status.rotulo,
+              style: TextStyle(
+                color: cor,
+                fontWeight: FontWeight.w700,
+                fontSize: 13,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Todos (n), Enviados, Confirmados e Não confirmados.
+class _Filtros extends StatelessWidget {
+  const _Filtros({
+    required this.selecionado,
+    required this.total,
+    required this.onSelecionar,
+  });
+
+  final StatusRelato? selecionado;
+  final int total;
+  final ValueChanged<StatusRelato?> onSelecionar;
+
+  static String _nome(StatusRelato? filtro, int total) => switch (filtro) {
+    null => 'Todos ($total)',
+    StatusRelato.enviado => 'Enviados',
+    StatusRelato.confirmado => 'Confirmados',
+    StatusRelato.naoConfirmado => 'Não confirmados',
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        children: [
+          for (final filtro in _filtros)
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: ChoiceChip(
+                label: Text(_nome(filtro, total)),
+                selected: filtro == selecionado,
+                showCheckmark: false,
+                selectedColor: AppColors.preto,
+                backgroundColor: AppColors.branco,
+                labelStyle: TextStyle(
+                  color: filtro == selecionado
+                      ? AppColors.branco
+                      : AppColors.preto,
+                  fontWeight: FontWeight.w700,
+                ),
+                shape: const StadiumBorder(
+                  side: BorderSide(color: Color(0xFFE7E5E4)),
+                ),
+                onSelected: (_) => onSelecionar(filtro),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Quadro laranja claro que explica os status.
+class _ComoFuncionaConfirmacao extends StatelessWidget {
+  const _ComoFuncionaConfirmacao();
+
+  @override
+  Widget build(BuildContext context) {
+    final textos = Theme.of(context).textTheme;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFE9DF),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Enviado ${Formatacao.dia(relato.enviadoEm).toLowerCase()}'),
-            Tooltip(message: id, child: Text('ID: $resumo')),
+            const Icon(Icons.info_outline, color: AppColors.laranjaEscuro),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Semantics(
+                    header: true,
+                    child: Text(
+                      'Como funciona a confirmação',
+                      style: textos.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  const Text(
+                    'Na fila: esperando internet para sair do celular.\n'
+                    'Enviado: chegou, mas ainda não bateu com nada.\n'
+                    'Confirmado: bateu com um foco do INPE ou com outros '
+                    'relatos perto do mesmo lugar.\n'
+                    'Não confirmado: em 24 horas, não apareceu nenhum dado '
+                    'ou relato parecido.',
+                  ),
+                ],
+              ),
+            ),
           ],
         ),
       ),
@@ -293,48 +497,4 @@ class _FalhaLeitura extends StatelessWidget {
       ),
     ),
   );
-}
-
-class _StatusRelato extends StatelessWidget {
-  const _StatusRelato({
-    required this.icone,
-    required this.titulo,
-    required this.descricao,
-    required this.cor,
-  });
-
-  final IconData icone;
-  final String titulo;
-  final String descricao;
-  final Color cor;
-
-  @override
-  Widget build(BuildContext context) {
-    return Card(
-      margin: const EdgeInsets.only(bottom: 12),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Row(
-          children: [
-            Icon(icone, color: cor, size: 28),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    titulo,
-                    style: Theme.of(context).textTheme.titleSmall
-                        ?.copyWith(fontWeight: FontWeight.w700),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(descricao),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 }

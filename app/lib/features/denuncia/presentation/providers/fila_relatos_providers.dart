@@ -16,6 +16,7 @@ import '../../domain/entities/relato_pendente.dart';
 import '../../domain/repositories/fila_relatos_repository.dart';
 import '../../domain/usecases/fila_relatos.dart';
 import 'denuncia_providers.dart';
+import 'historico_envios_providers.dart';
 
 // Fila de relatos sem internet (#29): fonte -> repositório -> caso de uso.
 
@@ -112,6 +113,7 @@ class EnviadorFila extends Notifier<bool> {
       ref.read(filaRelatosRepositoryProvider),
       envio,
       ref.read(enviosRepositoryProvider),
+      historico: ref.read(historicoEnviosRepositoryProvider),
     )(const NoParams());
     if (!ref.mounted) return;
     state = false;

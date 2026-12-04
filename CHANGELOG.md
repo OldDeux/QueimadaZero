@@ -4,6 +4,25 @@ Registro das alterações realizadas no projeto **QueimadaZero**.
 
 O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [0.32.0] - 2026-12-03
+
+Filtros e status em "Meus relatos" (#82).
+
+### Adicionado
+
+* Status dos relatos enviados, como a decisão do grupo: "Confirmado" quando o relato está num grupo com foco do INPE ou com outros relatos perto (#24), "Não confirmado" quando passam 24 horas sem isso, e "Enviado" enquanto espera.
+* A confirmação fica guardada no celular, para o relato continuar confirmado depois que sai do agrupamento.
+* Filtros Todos, Enviados, Confirmados e Não confirmados, como a tela 12 do protótipo.
+* Cards dos enviados com a descrição, a data, o protocolo (#81) e o selo do status, e o quadro "Como funciona a confirmação".
+* Ao enviar, a fila guarda no celular a posição, a hora e a descrição do relato (sem a foto), para o status e para os detalhes (#83).
+* Testes da regra do status, dos detalhes guardados, da fila guardando os detalhes, dos filtros e da confirmação guardada.
+
+### Alterado
+
+* O quadro "Como funcionam os status" virou "Como funciona a confirmação", com os quatro status.
+
+---
+
 ## [0.31.0] - 2026-12-03
 
 Tela de relato enviado (#81).

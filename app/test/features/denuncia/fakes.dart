@@ -81,7 +81,16 @@ class EnvioFake implements EnvioRelatosRepository {
 /// Detalhes dos enviados (#82) guardados em memória.
 class DetalhesEmMemoria implements DetalhesEnviosLocalDataSource {
   Map<String, DetalhesRelato> detalhes = {};
+  Set<String> excluidos = {};
   bool falhar = false;
+
+  @override
+  Future<Set<String>> lerExcluidos() async => {...excluidos};
+
+  @override
+  Future<void> gravarExcluidos(Set<String> ids) async {
+    excluidos = {...ids};
+  }
 
   @override
   Future<Map<String, DetalhesRelato>> ler() async {

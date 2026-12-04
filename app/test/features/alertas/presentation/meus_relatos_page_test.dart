@@ -254,6 +254,87 @@ void main() {
     );
   }
 
+  testWidgets('abre detalhes e permite cancelar ou excluir relato na fila', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(400, 1200));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final relato = relatoPendente([8], descricao: 'Fumaça na estrada');
+    final fila = FilaEmMemoria([relato]);
+    final envio = EnvioFake();
+    await _abrir(tester, fila: fila, envio: envio);
+
+    await tester.tap(find.textContaining('Fumaça na estrada'));
+    await tester.pumpAndSettle();
+    expect(find.text('Detalhes do relato'), findsOneWidget);
+    expect(find.text(relato.id.protocolo(relato.criadoEm)), findsOneWidget);
+
+    await tester.tap(find.text('Excluir relato'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cancelar'));
+    await tester.pumpAndSettle();
+    expect(fila.fila, hasLength(1));
+
+    await tester.tap(find.text('Excluir relato'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Excluir deste dispositivo'));
+    await tester.pumpAndSettle();
+    expect(fila.fila, isEmpty);
+    expect(envio.enviados, isEmpty);
+    expect(find.text('Nenhum relato cadastrado'), findsOneWidget);
+  });
+
+  testWidgets('mostra os dados e o andamento do relato confirmado', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(400, 1200));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final relato = relatoPendente([10], descricao: 'Fumaça perto da ponte');
+    final enviadoEm = relato.criadoEm.add(const Duration(minutes: 5));
+    final confirmadoEm = enviadoEm.add(const Duration(minutes: 10));
+    final detalhes = DetalhesEmMemoria()
+      ..detalhes = {
+        relato.id.valor: DetalhesRelato(
+          latitude: relato.latitude,
+          longitude: relato.longitude,
+          relatadoEm: relato.criadoEm,
+          descricao: relato.descricao,
+          confirmadoEm: confirmadoEm,
+        ),
+      };
+    await _abrir(
+      tester,
+      envios: EnviosEmMemoria()..envios = {relato.id.valor: enviadoEm},
+      detalhes: detalhes,
+      agora: confirmadoEm,
+    );
+
+    await tester.tap(_registro(relato.id.valor));
+    await tester.pumpAndSettle();
+    expect(find.text('Detalhes do relato'), findsOneWidget);
+    expect(find.text('Fumaça perto da ponte'), findsOneWidget);
+    expect(find.textContaining('Latitude: -12.97111'), findsOneWidget);
+    expect(find.text('Andamento do relato'), findsOneWidget);
+    expect(find.text('Confirmado'), findsWidgets);
+  });
+
+  testWidgets('exclui enviado antigo localmente sem apagar o hash', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(400, 1200));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final relato = relatoPendente([9]);
+    final envios = EnviosEmMemoria()..envios = {relato.id.valor: relato.criadoEm};
+    final detalhes = DetalhesEmMemoria();
+    await _abrir(tester, envios: envios, detalhes: detalhes);
+
+    await tester.tap(_registro(relato.id.valor));
+    await tester.pumpAndSettle();
+    expect(find.text('Localização não armazenada'), findsOneWidget);
+
+    await tester.tap(find.text('Excluir relato'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Excluir deste dispositivo'));
+    await tester.pumpAndSettle();
+    expect(_registro(relato.id.valor), findsNothing);
+    expect(envios.envios.containsKey(relato.id.valor), isTrue);
+    expect(detalhes.excluidos, contains(relato.id.valor));
+  });
+
   group('status e filtros (#82)', () {
     final agora = DateTime(2026, 12, 3, 15);
     final confirmado = relatoPendente([1], descricao: 'Fumaça perto da mata');

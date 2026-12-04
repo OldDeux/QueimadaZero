@@ -12,23 +12,26 @@ import 'envios_repository_impl.dart';
 /// Lê o registro de envios da issue #28, sem alterá-lo, e junta os detalhes
 /// guardados no envio (#82).
 class HistoricoEnviosRepositoryImpl implements HistoricoEnviosRepository {
-  const HistoricoEnviosRepositoryImpl(this._local, this._detalhes);
+  HistoricoEnviosRepositoryImpl(this._local, this._detalhes);
 
   final EnviosLocalDataSource _local;
   final DetalhesEnviosLocalDataSource _detalhes;
+  Future<void> _operacoes = Future.value();
 
   @override
   Future<Result<List<RelatoEnviado>>> listar() async {
     try {
       final registros = await _local.lerEnvios();
+      final excluidos = await _detalhes.lerExcluidos();
       final detalhes = await _lerDetalhes();
       final relatos = [
         for (final registro in registros.entries)
-          RelatoEnviado(
-            id: IdentificadorRelato(registro.key),
-            enviadoEm: registro.value,
-            detalhes: detalhes[registro.key],
-          ),
+          if (!excluidos.contains(registro.key))
+            RelatoEnviado(
+              id: IdentificadorRelato(registro.key),
+              enviadoEm: registro.value,
+              detalhes: detalhes[registro.key],
+            ),
       ]..sort((a, b) => b.enviadoEm.compareTo(a.enviadoEm));
       return Success(relatos);
     } on CacheException catch (e) {
@@ -58,6 +61,35 @@ class HistoricoEnviosRepositoryImpl implements HistoricoEnviosRepository {
         }
       });
 
+  /// Remove os detalhes e oculta o registro, preservando o hash antirreenvio.
+  @override
+  Future<Result<void>> excluir(IdentificadorRelato id) => _serializar(() async {
+    try {
+      final registros = await _local.lerEnvios();
+      final excluidos = await _detalhes.lerExcluidos();
+      final detalhes = await _detalhes.ler();
+      detalhes.remove(id.valor);
+      await _detalhes.gravar(detalhes);
+      excluidos.retainAll(registros.keys.toSet());
+      if (registros.containsKey(id.valor)) excluidos.add(id.valor);
+      await _detalhes.gravarExcluidos(excluidos);
+      return const Success(null);
+    } on CacheException catch (e) {
+      return Failed(CacheFailure(e.message));
+    } catch (_) {
+      return const Failed(UnexpectedFailure());
+    }
+  });
+
+  // Evita que a confirmação assíncrona restaure detalhes excluídos.
+  Future<Result<void>> _serializar(
+    Future<Result<void>> Function() acao,
+  ) {
+    final proxima = _operacoes.then((_) => acao());
+    _operacoes = proxima.then<void>((_) {});
+    return proxima;
+  }
+
   /// Sem os detalhes, a lista aparece do mesmo jeito, só sem descrição e com
   /// a hora do envio.
   Future<Map<String, DetalhesRelato>> _lerDetalhes() async {
@@ -70,10 +102,12 @@ class HistoricoEnviosRepositoryImpl implements HistoricoEnviosRepository {
 
   Future<Result<void>> _alterar(
     void Function(Map<String, DetalhesRelato> detalhes) alteracao,
-  ) async {
+  ) => _serializar(() async {
     try {
       final detalhes = await _detalhes.ler();
+      final excluidos = await _detalhes.lerExcluidos();
       alteracao(detalhes);
+      detalhes.removeWhere((chave, _) => excluidos.contains(chave));
       // Os mais antigos saem primeiro, com o mesmo limite do registro (#28).
       final maisNovos = detalhes.entries.toList()
         ..sort((a, b) => b.value.relatadoEm.compareTo(a.value.relatadoEm));
@@ -86,5 +120,5 @@ class HistoricoEnviosRepositoryImpl implements HistoricoEnviosRepository {
     } catch (_) {
       return const Failed(UnexpectedFailure());
     }
-  }
+  });
 }

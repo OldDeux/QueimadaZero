@@ -40,7 +40,10 @@ class SharedPreferencesDetalhesEnviosDataSource
   @override
   Future<void> gravarExcluidos(Set<String> ids) async {
     try {
-      await SharedPreferencesAsync().setStringList(chaveExcluidos, ids.toList());
+      await SharedPreferencesAsync().setStringList(
+        chaveExcluidos,
+        ids.toList(),
+      );
     } on Exception {
       throw const CacheException();
     }

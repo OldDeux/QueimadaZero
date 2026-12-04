@@ -73,9 +73,8 @@ class _DetalheRelatoPageState extends ConsumerState<DetalheRelatoPage> {
           Navigator.of(context).pop();
         }
       case Failed(:final failure):
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(failure.message)),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(failure.message)));
     }
   }
 
@@ -84,9 +83,8 @@ class _DetalheRelatoPageState extends ConsumerState<DetalheRelatoPage> {
     final enviados = ref.watch(relatosComStatusProvider).value ?? const [];
     final fila = ref.watch(filaRelatosProvider).value ?? const [];
     // Se o envio terminar enquanto esta tela está aberta, atualiza o status.
-    final enviado = enviados
-            .where((item) => item.relato.id == widget.id)
-            .firstOrNull ??
+    final enviado =
+        enviados.where((item) => item.relato.id == widget.id).firstOrNull ??
         widget.enviadoInicial;
     final pendente = enviado == null
         ? fila.where((item) => item.id == widget.id).firstOrNull ??
@@ -102,9 +100,21 @@ class _DetalheRelatoPageState extends ConsumerState<DetalheRelatoPage> {
     final descricao = detalhes?.descricao ?? pendente?.descricao;
     final (rotulo, icone, cor) = switch (status) {
       null => ('Na fila', Icons.schedule, AppColors.laranjaEscuro),
-      StatusRelato.enviado => ('Enviado', Icons.cloud_done_outlined, AppColors.preto),
-      StatusRelato.confirmado => ('Confirmado', Icons.check_circle_outline, AppColors.verde),
-      StatusRelato.naoConfirmado => ('Não confirmado', Icons.info_outline, AppColors.cinza),
+      StatusRelato.enviado => (
+        'Enviado',
+        Icons.cloud_done_outlined,
+        AppColors.preto,
+      ),
+      StatusRelato.confirmado => (
+        'Confirmado',
+        Icons.check_circle_outline,
+        AppColors.verde,
+      ),
+      StatusRelato.naoConfirmado => (
+        'Não confirmado',
+        Icons.info_outline,
+        AppColors.cinza,
+      ),
     };
 
     return Scaffold(
@@ -126,7 +136,8 @@ class _DetalheRelatoPageState extends ConsumerState<DetalheRelatoPage> {
                         Expanded(
                           child: Text(
                             rotulo,
-                            style: Theme.of(context).textTheme.titleLarge?.copyWith(color: cor),
+                            style: Theme.of(context).textTheme.titleLarge
+                                ?.copyWith(color: cor),
                           ),
                         ),
                       ],
@@ -140,14 +151,23 @@ class _DetalheRelatoPageState extends ConsumerState<DetalheRelatoPage> {
                       style: Theme.of(context).textTheme.titleMedium,
                     ),
                     const SizedBox(height: 12),
-                    Text(relatadoEm == null ? 'Data do envio' : 'Data do relato'),
-                    Text(dataProtocolo == null ? 'Não armazenada' : _dataHora(dataProtocolo)),
+                    Text(
+                      relatadoEm == null ? 'Data do envio' : 'Data do relato',
+                    ),
+                    Text(
+                      dataProtocolo == null
+                          ? 'Não armazenada'
+                          : _dataHora(dataProtocolo),
+                    ),
                   ],
                 ),
               ),
             ),
             const SizedBox(height: 16),
-            Text('Informações do relato', style: Theme.of(context).textTheme.titleMedium),
+            Text(
+              'Informações do relato',
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
             Card(
               child: Column(
                 children: [
@@ -165,32 +185,53 @@ class _DetalheRelatoPageState extends ConsumerState<DetalheRelatoPage> {
                     leading: const Icon(Icons.notes),
                     title: const Text('Descrição'),
                     subtitle: Text(
-                      descricao ?? (detalhes == null && pendente == null
-                          ? 'Descrição não armazenada'
-                          : 'Sem descrição'),
+                      descricao ??
+                          (detalhes == null && pendente == null
+                              ? 'Descrição não armazenada'
+                              : 'Sem descrição'),
                     ),
                   ),
                 ],
               ),
             ),
             const SizedBox(height: 16),
-            Text('Andamento do relato', style: Theme.of(context).textTheme.titleMedium),
+            Text(
+              'Andamento do relato',
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
             Card(
               child: Column(
                 children: [
                   ListTile(
-                    leading: const Icon(Icons.check_circle_outline, color: AppColors.verde),
+                    leading: const Icon(
+                      Icons.check_circle_outline,
+                      color: AppColors.verde,
+                    ),
                     title: const Text('Registro local'),
-                    subtitle: Text(relatadoEm == null ? 'Horário original não armazenado' : _dataHora(relatadoEm)),
+                    subtitle: Text(
+                      relatadoEm == null
+                          ? 'Horário original não armazenado'
+                          : _dataHora(relatadoEm),
+                    ),
                   ),
                   const Divider(height: 1),
                   ListTile(
                     leading: Icon(
-                      enviadoEm == null ? Icons.schedule : Icons.check_circle_outline,
-                      color: enviadoEm == null ? AppColors.laranjaEscuro : AppColors.verde,
+                      enviadoEm == null
+                          ? Icons.schedule
+                          : Icons.check_circle_outline,
+                      color: enviadoEm == null
+                          ? AppColors.laranjaEscuro
+                          : AppColors.verde,
                     ),
-                    title: Text(enviadoEm == null ? 'Aguardando envio' : 'Enviado'),
-                    subtitle: Text(enviadoEm == null ? 'Guardado na fila deste dispositivo.' : _dataHora(enviadoEm)),
+                    title: Text(
+                      enviadoEm == null ? 'Aguardando envio' : 'Enviado',
+                    ),
+                    subtitle: Text(
+                      enviadoEm == null
+                          ? 'Guardado na fila deste dispositivo.'
+                          : _dataHora(enviadoEm),
+                    ),
                   ),
                   if (enviadoEm != null) ...[
                     const Divider(height: 1),
@@ -202,10 +243,12 @@ class _DetalheRelatoPageState extends ConsumerState<DetalheRelatoPage> {
                         _ => 'Aguardando confirmação',
                       }),
                       subtitle: Text(switch (status) {
-                        StatusRelato.confirmado => detalhes?.confirmadoEm == null
-                            ? 'Correspondência com foco ou outros relatos.'
-                            : _dataHora(detalhes!.confirmadoEm!),
-                        StatusRelato.naoConfirmado => 'Sem confirmação registrada na janela de 24 horas.',
+                        StatusRelato.confirmado =>
+                          detalhes?.confirmadoEm == null
+                              ? 'Correspondência com foco ou outros relatos.'
+                              : _dataHora(detalhes!.confirmadoEm!),
+                        StatusRelato.naoConfirmado =>
+                          'Sem confirmação registrada na janela de 24 horas.',
                         _ => 'A confirmação depende dos focos e relatos da região.',
                       }),
                     ),
@@ -216,13 +259,19 @@ class _DetalheRelatoPageState extends ConsumerState<DetalheRelatoPage> {
             if (detalhes == null && pendente == null)
               const Padding(
                 padding: EdgeInsets.all(8),
-                child: Text('Os registros antigos podem não ter localização, descrição ou horário original.'),
+                child: Text(
+                  'Os registros antigos podem não ter localização, descrição ou horário original.',
+                ),
               ),
             const SizedBox(height: 24),
-            const Text('A exclusão é apenas local. Um relato já transmitido permanece no servidor.'),
+            const Text(
+              'A exclusão é apenas local. Um relato já transmitido permanece no servidor.',
+            ),
             const SizedBox(height: 8),
             OutlinedButton.icon(
-              style: OutlinedButton.styleFrom(foregroundColor: AppColors.vermelho),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AppColors.vermelho,
+              ),
               onPressed: _excluindo ? null : _excluir,
               icon: const Icon(Icons.delete_outline),
               label: Text(_excluindo ? 'Excluindo...' : 'Excluir relato'),

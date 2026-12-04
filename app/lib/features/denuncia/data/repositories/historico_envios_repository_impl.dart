@@ -82,9 +82,7 @@ class HistoricoEnviosRepositoryImpl implements HistoricoEnviosRepository {
   });
 
   // Evita que a confirmação assíncrona restaure detalhes excluídos.
-  Future<Result<void>> _serializar(
-    Future<Result<void>> Function() acao,
-  ) {
+  Future<Result<void>> _serializar(Future<Result<void>> Function() acao) {
     final proxima = _operacoes.then((_) => acao());
     _operacoes = proxima.then<void>((_) {});
     return proxima;

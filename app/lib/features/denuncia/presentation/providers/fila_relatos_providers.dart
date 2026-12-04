@@ -115,7 +115,9 @@ class EnviadorFila extends Notifier<bool> {
         if (enviado case Failed(:final failure)) return Failed<void>(failure);
         if (!ref.mounted) return const Failed<void>(UnexpectedFailure());
 
-        final removido = await ref.read(filaRelatosRepositoryProvider).remover(id);
+        final removido = await ref
+            .read(filaRelatosRepositoryProvider)
+            .remover(id);
         if (removido is Failed<void>) return removido;
         if (!ref.mounted) return const Failed<void>(UnexpectedFailure());
 

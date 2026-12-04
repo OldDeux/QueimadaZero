@@ -254,7 +254,9 @@ void main() {
     );
   }
 
-  testWidgets('abre detalhes e permite cancelar ou excluir relato na fila', (tester) async {
+  testWidgets('abre detalhes e permite cancelar ou excluir relato na fila', (
+    tester,
+  ) async {
     await tester.binding.setSurfaceSize(const Size(400, 1200));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     final relato = relatoPendente([8], descricao: 'Fumaça na estrada');
@@ -282,7 +284,9 @@ void main() {
     expect(find.text('Nenhum relato cadastrado'), findsOneWidget);
   });
 
-  testWidgets('mostra os dados e o andamento do relato confirmado', (tester) async {
+  testWidgets('mostra os dados e o andamento do relato confirmado', (
+    tester,
+  ) async {
     await tester.binding.setSurfaceSize(const Size(400, 1200));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     final relato = relatoPendente([10], descricao: 'Fumaça perto da ponte');
@@ -314,11 +318,14 @@ void main() {
     expect(find.text('Confirmado'), findsWidgets);
   });
 
-  testWidgets('exclui enviado antigo localmente sem apagar o hash', (tester) async {
+  testWidgets('exclui enviado antigo localmente sem apagar o hash', (
+    tester,
+  ) async {
     await tester.binding.setSurfaceSize(const Size(400, 1200));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     final relato = relatoPendente([9]);
-    final envios = EnviosEmMemoria()..envios = {relato.id.valor: relato.criadoEm};
+    final envios = EnviosEmMemoria()
+      ..envios = {relato.id.valor: relato.criadoEm};
     final detalhes = DetalhesEmMemoria();
     await _abrir(tester, envios: envios, detalhes: detalhes);
 

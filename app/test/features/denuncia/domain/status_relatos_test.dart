@@ -144,7 +144,10 @@ void main() {
       final reaberto = HistoricoEnviosRepositoryImpl(envios, detalhes);
       expect((await reaberto.listar()).getOrThrow(), isEmpty);
       expect(detalhes.detalhes, isEmpty);
-      expect((await EnviosRepositoryImpl(envios).jaEnviado(_relato.id)).getOrThrow(), isTrue);
+      expect(
+        (await EnviosRepositoryImpl(envios).jaEnviado(_relato.id)).getOrThrow(),
+        isTrue,
+      );
     });
 
     test('marca a confirmação uma vez só', () async {

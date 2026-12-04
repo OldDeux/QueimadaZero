@@ -1,4 +1,4 @@
-package com.example.queimada_zero
+package br.com.queimadazero.app
 
 import io.flutter.embedding.android.FlutterActivity
 

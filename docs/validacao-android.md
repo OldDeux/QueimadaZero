@@ -26,7 +26,7 @@ docker compose run --rm flutter-android build apk --release --target-platform an
 | Tempo da tarefa Gradle | 612,8 segundos (aproximadamente 10 min 13 s) |
 | Versão do aplicativo | 1.0.0 |
 | Código da versão | 2001 |
-| Identificador | `com.example.queimada_zero` |
+| Identificador | `br.com.queimadazero.app` |
 | Arquitetura | `arm64-v8a` |
 | Android mínimo | Android 7.0 (API 24) |
 | Android alvo | Android 16 (API 36) |

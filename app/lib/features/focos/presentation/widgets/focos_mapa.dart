@@ -34,7 +34,7 @@ double pesoDoRisco(NivelRisco risco) => switch (risco) {
 /// Endereço dos mapas do OpenStreetMap. A política de uso pede o crédito na
 /// tela e a identificação do app ([userAgentPackageName]).
 const urlMapaBase = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
-const userAgentPackageName = 'com.example.queimada_zero';
+const userAgentPackageName = 'br.com.queimadazero.app';
 
 /// Camada selecionada no mapa (#86), mantida ao trocar de aba.
 enum CamadaMapa { focos, calor }
